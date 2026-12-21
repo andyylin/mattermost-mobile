@@ -2,13 +2,12 @@
 // See LICENSE.txt for license information.
 
 import RNUtils, {type SplitViewResult} from '@mattermost/rnutils';
-
-import {DuoLayoutMode, normalizeDuoLayoutState, resolveDuoLayoutMode} from '@utils/duo_layout';
 import moment, {type Moment} from 'moment-timezone';
 import {Platform} from 'react-native';
 
 import License from '@constants/license';
 import {STATUS_BAR_HEIGHT} from '@constants/view';
+import {DuoLayoutMode, normalizeDuoLayoutState, resolveDuoLayoutMode} from '@utils/duo_layout';
 
 // isMinimumServerVersion will return true if currentVersion is equal to higher or than
 // the provided minimum version. A non-equal major version will ignore minor and dot

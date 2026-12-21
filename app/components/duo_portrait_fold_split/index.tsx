@@ -4,12 +4,13 @@
 import React, {type ReactNode, useMemo} from 'react';
 import {StyleSheet, View} from 'react-native';
 
-import {useDuoFoldBoundaryY, useDuoLayoutState, useDuoPortraitFoldStack} from '@hooks/duo_layout';
 import {useKeyboardHeight} from '@hooks/device';
+import {useDuoFoldBoundaryY, useDuoLayoutState, useDuoPortraitFoldStack} from '@hooks/duo_layout';
 
 type Props = {
     top: ReactNode;
     bottom: ReactNode;
+
     /** When the keyboard is open, keep the bottom slot above the fold (conversation composer). */
     moveBottomAboveFoldWithKeyboard?: boolean;
 };

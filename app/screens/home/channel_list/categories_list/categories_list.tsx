@@ -17,8 +17,8 @@ import {TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import DatabaseManager from '@database/manager';
-import {useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsTablet} from '@hooks/device';
+import {useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
@@ -61,8 +61,6 @@ type ChannelListProps = {
 const getTabletWidth = (moreThanOneTeam: boolean) => {
     return TABLET_SIDEBAR_WIDTH - (moreThanOneTeam ? TEAM_SIDEBAR_WIDTH : 0);
 };
-
-const edges: Edge[] = ['right'];
 
 const CategoriesList = ({
     hasChannels,
@@ -229,9 +227,11 @@ const CategoriesList = ({
             return (<LoadChannelsError/>);
         }
 
+        const safeAreaEdges: Edge[] = splitPane ? [] : ['right'];
+
         return (
             <SafeAreaView
-                edges={edges}
+                edges={safeAreaEdges}
                 style={styles.flex}
             >
                 <SubHeader/>
@@ -258,7 +258,7 @@ const CategoriesList = ({
                 )}
             </SafeAreaView>
         );
-    }, [hasChannels, isInitialSync, isTablet, isTeamLoading, listHeader, portraitFoldStack, styles.flex]);
+    }, [hasChannels, isInitialSync, isTeamLoading, listHeader, portraitFoldStack, splitPane, styles.flex]);
 
     return (
         <Animated.View style={[styles.container, tabletStyle]}>

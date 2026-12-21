@@ -12,7 +12,7 @@ export function filterFlattenedItemsForDuoFold(items: FlattenedItem[], section: 
         return items;
     }
 
-    const dmsIndex = items.findIndex((item) => item.type === 'header' && item.categoryType === DMS_CATEGORY);
+    const dmsIndex = items.findIndex((item) => item.type === 'header' && item.category.type === DMS_CATEGORY);
     if (dmsIndex === -1) {
         return section === 'channels' ? items : [];
     }

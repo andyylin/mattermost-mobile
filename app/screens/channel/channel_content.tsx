@@ -12,8 +12,8 @@ import ScheduledPostIndicator from '@components/scheduled_post_indicator';
 import {Screens} from '@constants';
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
-import {useDuoPortraitFoldStack} from '@hooks/duo_layout';
 import {useIsTablet} from '@hooks/device';
+import {useDuoPortraitFoldStack} from '@hooks/duo_layout';
 
 import ChannelPostList from './channel_post_list';
 
