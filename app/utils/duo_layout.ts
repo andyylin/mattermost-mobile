@@ -9,7 +9,16 @@ export const DuoLayoutMode = {
     PortraitFoldStack: 'portraitFoldStack',
 } as const;
 
+// eslint-disable-next-line @typescript-eslint/no-redeclare -- TypeScript supports same-name type/value pairs as enum alternative
 export type DuoLayoutMode = typeof DuoLayoutMode[keyof typeof DuoLayoutMode];
+
+export const TabBarPose = {
+    Side: 'side',
+    Bottom: 'bottom',
+} as const;
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare -- TypeScript supports same-name type/value pairs as enum alternative
+export type TabBarPose = typeof TabBarPose[keyof typeof TabBarPose];
 
 const DEFAULT_STATE: DuoLayoutState = {
     width: 0,
@@ -71,6 +80,34 @@ export function resolveDuoLayoutMode(state: DuoLayoutState): DuoLayoutMode {
     }
 
     return DuoLayoutMode.SingleColumn;
+}
+
+/**
+ * iPhone Duo tab bar placement per Apple HIG "Designing for iPhone Duo".
+ * Outer / closed Duo and inner landscape use the side strip; inner portrait and non-Duo use the bottom bar.
+ */
+export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
+    if (!state.hasDivisionCapability) {
+        return TabBarPose.Bottom;
+    }
+
+    const {width, height, division} = state;
+    if (width <= 0 || height <= 0) {
+        return TabBarPose.Bottom;
+    }
+
+    const landscape = width > height;
+    const activeDivision = division?.isActive && division.width > 0 && division.height > 0;
+
+    if (!activeDivision) {
+        return TabBarPose.Side;
+    }
+
+    if (landscape) {
+        return TabBarPose.Side;
+    }
+
+    return TabBarPose.Bottom;
 }
 
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {

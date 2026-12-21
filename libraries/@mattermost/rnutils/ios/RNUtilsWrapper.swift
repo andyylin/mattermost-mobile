@@ -107,6 +107,12 @@ import React
     private func publishDuoLayout(for window: UIWindow) {
         let payload = DuoLayoutManager.layoutPayload(for: window)
         delegate?.sendEvent(name: "DuoLayoutChanged", result: payload)
+        DuoSideTabBarManager.shared.refreshLayoutIfNeeded()
+    }
+
+    @objc public func updateDuoSideTabBar(_ config: NSDictionary) {
+        DuoSideTabBarManager.shared.delegate = delegate
+        DuoSideTabBarManager.shared.update(from: config)
     }
 
     @objc public func getDuoLayoutState() -> Dictionary<String, Any> {

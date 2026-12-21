@@ -3,7 +3,7 @@
 
 import {useDuoLayoutContext} from '@context/duo_layout';
 import {useIsTablet} from '@hooks/device';
-import {DuoLayoutMode, getActiveDivisionBoundaryY} from '@utils/duo_layout';
+import {DuoLayoutMode, getActiveDivisionBoundaryY, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
 
 export function useDuoLayoutState() {
     return useDuoLayoutContext().state;
@@ -11,6 +11,11 @@ export function useDuoLayoutState() {
 
 export function useDuoLayoutMode() {
     return useDuoLayoutContext().mode;
+}
+
+export function useTabBarPose(): TabBarPose {
+    const state = useDuoLayoutState();
+    return resolveTabBarPose(state);
 }
 
 /** Channel list + detail pane (iPad or iPhone Duo side-by-side). */

@@ -5,7 +5,7 @@ import RNUtils, {type DuoLayoutState} from '@mattermost/rnutils';
 import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
 import {NativeEventEmitter, Platform} from 'react-native';
 
-import {DuoLayoutMode, normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
+import {normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
 
 type DuoLayoutContextValue = {
     state: DuoLayoutState;

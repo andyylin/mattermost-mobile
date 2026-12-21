@@ -33,6 +33,14 @@ import UIKit
             return payload
         }
 
+        let insets = rootView.safeAreaInsets
+        payload["safeAreaInsets"] = [
+            "top": insets.top,
+            "left": insets.left,
+            "bottom": insets.bottom,
+            "right": insets.right,
+        ]
+
         if #available(iOS 27.1, *) {
             payload.merge(divisionPayload(from: rootView)) { _, new in new }
         }
@@ -73,6 +81,7 @@ import UIKit
             "verticalSizeClass": "unspecified",
             "hasDivisionCapability": false,
             "division": NSNull(),
+            "safeAreaInsets": NSNull(),
         ]
     }
 }

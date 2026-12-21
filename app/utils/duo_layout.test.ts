@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, resolveDuoLayoutMode} from './duo_layout';
+import {DuoLayoutMode, resolveDuoLayoutMode, resolveTabBarPose, TabBarPose} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -55,5 +55,47 @@ describe('resolveDuoLayoutMode', () => {
             division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
         }));
         expect(mode).toBe(DuoLayoutMode.PortraitFoldStack);
+    });
+});
+
+describe('resolveTabBarPose', () => {
+    it('should use the bottom bar on non-Duo phones', () => {
+        expect(resolveTabBarPose(state({width: 390, height: 844}))).toBe(TabBarPose.Bottom);
+    });
+
+    it('should use the side bar on Duo outer closed display in every orientation', () => {
+        expect(resolveTabBarPose(state({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+        }))).toBe(TabBarPose.Side);
+
+        expect(resolveTabBarPose(state({
+            width: 874,
+            height: 402,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+        }))).toBe(TabBarPose.Side);
+    });
+
+    it('should use the side bar on inner landscape when the device is open', () => {
+        expect(resolveTabBarPose(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: {x: 470, y: 0, width: 16, height: 640, isActive: true},
+        }))).toBe(TabBarPose.Side);
+    });
+
+    it('should use the bottom bar on inner portrait when the device is open', () => {
+        expect(resolveTabBarPose(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+        }))).toBe(TabBarPose.Bottom);
     });
 });

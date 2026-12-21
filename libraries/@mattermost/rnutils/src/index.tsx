@@ -2,7 +2,16 @@
 // See LICENSE.txt for license information.
 import {NativeModules, Platform} from 'react-native';
 
-import type {Spec, DuoLayoutState, SplitView, WindowDimensionsChanged} from './NativeRNUtils';
+import type {
+    Spec,
+    DuoDivisionRegion,
+    DuoLayoutState,
+    DuoSafeAreaInsets,
+    DuoSideTabBarUpdate,
+    DuoSizeClass,
+    SplitView,
+    WindowDimensionsChanged,
+} from './NativeRNUtils';
 
 const LINKING_ERROR =
   'The package \'@mattermost/rnutils\' doesn\'t seem to be linked. Make sure: \n\n' +
@@ -28,7 +37,13 @@ export type SplitViewResult = SplitView;
 
 export type WindowDimensions = WindowDimensionsChanged;
 
-export type {DuoLayoutState, DuoDivisionRegion, DuoSizeClass} from './NativeRNUtils';
+export type {
+    DuoLayoutState,
+    DuoDivisionRegion,
+    DuoSafeAreaInsets,
+    DuoSideTabBarUpdate,
+    DuoSizeClass,
+};
 
 export default RNUtils;
 

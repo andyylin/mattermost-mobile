@@ -51,6 +51,13 @@ export type DuoDivisionRegion = Readonly<{
   isActive: boolean;
 }>
 
+export type DuoSafeAreaInsets = Readonly<{
+  top: Double;
+  left: Double;
+  bottom: Double;
+  right: Double;
+}>
+
 export type DuoLayoutState = Readonly<{
   width: Double;
   height: Double;
@@ -58,6 +65,15 @@ export type DuoLayoutState = Readonly<{
   verticalSizeClass: DuoSizeClass;
   hasDivisionCapability: boolean;
   division?: DuoDivisionRegion | null;
+  safeAreaInsets?: DuoSafeAreaInsets | null;
+}>
+
+export type DuoSideTabBarUpdate = Readonly<{
+  visible: boolean;
+  selectedIndex: Int32;
+  accentColor: string;
+  mutedColor: string;
+  badges: readonly Int32[];
 }>
 
 type HasRegisteredLoadResponse = {
@@ -75,6 +91,7 @@ export interface Spec extends TurboModule {
 
     getWindowDimensions: () => WindowDimensionsChanged;
     getDuoLayoutState: () => DuoLayoutState;
+    updateDuoSideTabBar: (config: DuoSideTabBarUpdate) => void;
     isRunningInSplitView: () => SplitView;
     unlockOrientation: () => void;
     lockPortrait: () => void;

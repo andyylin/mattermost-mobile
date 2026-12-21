@@ -163,6 +163,10 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
         return SplitView.getDuoLayoutState()
     }
 
+    fun updateDuoSideTabBar(config: com.facebook.react.bridge.ReadableMap?) {
+        // iOS-only Duo side tab bar; no-op on Android.
+    }
+
     fun setHasRegisteredLoad() {
         hasRegisteredLoad = true
     }

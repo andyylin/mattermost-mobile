@@ -80,6 +80,10 @@ RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getDuoLayoutState, NSDictionary*, duoLayou
     return [wrapper getDuoLayoutState];
 }
 
+RCT_REMAP_METHOD(updateDuoSideTabBar, config:(NSDictionary *)config) {
+    [wrapper updateDuoSideTabBar:config];
+}
+
 RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getHasRegisteredLoad, NSDictionary*, getLoad) {
     return [wrapper getHasRegisteredLoad];
 }
@@ -199,6 +203,10 @@ RCT_EXPORT_METHOD(createZipFile:(NSArray<NSString *> *)paths
 
 - (NSDictionary *)getDuoLayoutState {
     return [wrapper getDuoLayoutState];
+}
+
+- (void)updateDuoSideTabBar:(NSDictionary *)config {
+    [wrapper updateDuoSideTabBar:config];
 }
 
 - (NSDictionary *)getHasRegisteredLoad {

@@ -5,6 +5,7 @@ extension RNUtilsWrapper {
         case SplitViewChanged
         case DimensionsChanged
         case DuoLayoutChanged
+        case DuoSideTabBarPressed
     }
     
     @objc

@@ -52,6 +52,11 @@ class RNUtilsModule(context: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun updateDuoSideTabBar(config: com.facebook.react.bridge.ReadableMap?) {
+        implementation.updateDuoSideTabBar(config)
+    }
+
+    @ReactMethod
     fun setHasRegisteredLoad() {
         implementation.setHasRegisteredLoad()
     }
