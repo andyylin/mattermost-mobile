@@ -39,7 +39,7 @@ import UIKit
             return
         }
 
-        guard let window = UIApplication.shared.delegate?.window else {
+        guard let window = UIApplication.shared.delegate?.window ?? nil else {
             return
         }
         hostWindow = window
