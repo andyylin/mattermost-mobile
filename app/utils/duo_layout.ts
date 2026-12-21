@@ -92,37 +92,13 @@ export function resolveDuoLayoutMode(state: DuoLayoutState): DuoLayoutMode {
 }
 
 /**
- * iPhone Duo dock placement. The system trait decides the edge.
- * Leading or trailing means the side dock. Unspecified means the bottom bar.
+ * iPhone Duo tab bar placement follows the system `verticalBarEdge` trait.
+ * Do not guess from size or division; UIKit places the Liquid Glass dock.
  */
-const DUO_DISPLAY_ASPECT = 1.7;
-
 export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
     if (state.verticalBarEdge === 'leading' || state.verticalBarEdge === 'trailing') {
         return TabBarPose.Side;
     }
-    if (state.verticalBarEdge === 'unspecified') {
-        return TabBarPose.Bottom;
-    }
-
-    const {width, height, division, hasDivisionCapability} = state;
-    if (width <= 0 || height <= 0) {
-        return TabBarPose.Bottom;
-    }
-
-    const landscape = width > height;
-    const activeDivision = Boolean(division?.isActive && division.width > 0 && division.height > 0);
-    const aspect = Math.max(width, height) / Math.min(width, height);
-    const duoShapedDisplay = aspect < DUO_DISPLAY_ASPECT;
-
-    if (activeDivision) {
-        return landscape ? TabBarPose.Side : TabBarPose.Bottom;
-    }
-
-    if (hasDivisionCapability || duoShapedDisplay) {
-        return TabBarPose.Side;
-    }
-
     return TabBarPose.Bottom;
 }
 

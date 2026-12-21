@@ -63,61 +63,39 @@ describe('resolveTabBarPose', () => {
         expect(resolveTabBarPose(state({width: 390, height: 844}))).toBe(TabBarPose.Bottom);
     });
 
-    it('should use the side bar on the Duo outer display when the fold is not reported', () => {
+    it('should follow the system vertical bar edge only', () => {
         expect(resolveTabBarPose(state({
             width: 466,
             height: 678,
-            horizontalSizeClass: 'compact',
-            hasDivisionCapability: false,
-        }))).toBe(TabBarPose.Side);
-    });
-
-    it('should follow the system vertical bar edge', () => {
-        expect(resolveTabBarPose(state({
-            width: 390,
-            height: 844,
             verticalBarEdge: 'trailing',
         }))).toBe(TabBarPose.Side);
+
         expect(resolveTabBarPose(state({
             width: 466,
             height: 678,
-            verticalBarEdge: 'unspecified',
-        }))).toBe(TabBarPose.Bottom);
-    });
-
-    it('should use the side bar on Duo outer closed display in every orientation', () => {
-        expect(resolveTabBarPose(state({
-            width: 402,
-            height: 874,
-            horizontalSizeClass: 'compact',
-            hasDivisionCapability: true,
+            verticalBarEdge: 'leading',
         }))).toBe(TabBarPose.Side);
 
-        expect(resolveTabBarPose(state({
-            width: 874,
-            height: 402,
-            horizontalSizeClass: 'compact',
-            hasDivisionCapability: true,
-        }))).toBe(TabBarPose.Side);
-    });
-
-    it('should use the side bar on inner landscape when the device is open', () => {
         expect(resolveTabBarPose(state({
             width: 956,
             height: 640,
             horizontalSizeClass: 'regular',
             hasDivisionCapability: true,
-            division: {x: 470, y: 0, width: 16, height: 640, isActive: true},
+            verticalBarEdge: 'trailing',
         }))).toBe(TabBarPose.Side);
-    });
 
-    it('should use the bottom bar on inner portrait when the device is open', () => {
         expect(resolveTabBarPose(state({
             width: 640,
             height: 900,
             horizontalSizeClass: 'compact',
             hasDivisionCapability: true,
-            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+            verticalBarEdge: 'unspecified',
+        }))).toBe(TabBarPose.Bottom);
+
+        expect(resolveTabBarPose(state({
+            width: 402,
+            height: 874,
+            hasDivisionCapability: true,
         }))).toBe(TabBarPose.Bottom);
     });
 });

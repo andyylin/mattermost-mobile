@@ -37,7 +37,7 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
             guard tabs.isEmpty else {
                 return
             }
-            mode = .tabBar
+            mode = .automatic
             tabs = makeTabs()
             if let host = selectedViewController as? DuoDockHostController {
                 embedContent(in: host)
