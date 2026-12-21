@@ -20,6 +20,7 @@ import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import useDidUpdate from '@hooks/did_update';
+import {useIsTablet} from '@hooks/device';
 import {useMasterDetailLayout} from '@hooks/duo_layout';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 import {navigateToScreen} from '@screens/navigation';

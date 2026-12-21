@@ -42,8 +42,7 @@ export const switchToGlobalThreads = async (serverUrl: string, teamId?: string, 
             await operator.batchRecords(models, 'switchToGlobalThreads');
         }
 
-        const isTabletDevice = isTablet();
-        if (isTabletDevice) {
+        if (isMasterDetailDevice()) {
             DeviceEventEmitter.emit(Navigation.NAVIGATION_HOME, Screens.GLOBAL_THREADS);
         } else {
             await NavigationStore.waitUntilScreenHasLoaded(Screens.HOME);

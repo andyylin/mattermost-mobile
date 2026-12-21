@@ -9,6 +9,7 @@ import type {
     DuoSafeAreaInsets,
     DuoSideTabBarUpdate,
     DuoSizeClass,
+    DuoVerticalBarEdge,
     SplitView,
     WindowDimensionsChanged,
 } from './NativeRNUtils';
@@ -43,6 +44,7 @@ export type {
     DuoSafeAreaInsets,
     DuoSideTabBarUpdate,
     DuoSizeClass,
+    DuoVerticalBarEdge,
 };
 
 export default RNUtils;

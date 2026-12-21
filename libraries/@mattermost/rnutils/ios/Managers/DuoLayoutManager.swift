@@ -13,6 +13,21 @@ import UIKit
         }
     }
 
+
+    private static func verticalBarEdgeName(_ traits: UITraitCollection) -> String {
+        if #available(iOS 27.1, *) {
+            switch traits.verticalBarEdge {
+            case .leading:
+                return "leading"
+            case .trailing:
+                return "trailing"
+            default:
+                return "unspecified"
+            }
+        }
+        return "unspecified"
+    }
+
     @objc public static func layoutPayload(for window: UIWindow?) -> [String: Any] {
         guard let window = window else {
             return emptyPayload()
@@ -27,6 +42,7 @@ import UIKit
             "verticalSizeClass": sizeClassName(traits.verticalSizeClass),
             "hasDivisionCapability": false,
             "division": NSNull(),
+            "verticalBarEdge": verticalBarEdgeName(traits),
         ]
 
         guard let rootView = window.rootViewController?.view else {

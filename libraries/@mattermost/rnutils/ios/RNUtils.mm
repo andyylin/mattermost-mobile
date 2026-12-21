@@ -80,10 +80,6 @@ RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getDuoLayoutState, NSDictionary*, duoLayou
     return [wrapper getDuoLayoutState];
 }
 
-RCT_REMAP_METHOD(updateDuoSideTabBar, config:(NSDictionary *)config) {
-    [wrapper updateDuoSideTabBar:config];
-}
-
 RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getHasRegisteredLoad, NSDictionary*, getLoad) {
     return [wrapper getHasRegisteredLoad];
 }
@@ -205,8 +201,17 @@ RCT_EXPORT_METHOD(createZipFile:(NSArray<NSString *> *)paths
     return [wrapper getDuoLayoutState];
 }
 
-- (void)updateDuoSideTabBar:(NSDictionary *)config {
-    [wrapper updateDuoSideTabBar:config];
+- (void)updateDuoSideTabBar:(DuoSideTabBarUpdate &)config {
+    NSMutableArray *badges = [NSMutableArray new];
+    auto badgeValues = config.badges();
+    for (size_t i = 0; i < badgeValues.size(); i++) {
+        [badges addObject:@(badgeValues[i])];
+    }
+    [wrapper updateDuoSideTabBarWithVisible:config.visible()
+                               selectedIndex:config.selectedIndex()
+                                 accentColor:config.accentColor()
+                                  mutedColor:config.mutedColor()
+                                      badges:badges];
 }
 
 - (NSDictionary *)getHasRegisteredLoad {

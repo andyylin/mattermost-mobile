@@ -110,9 +110,16 @@ import React
         DuoSideTabBarManager.shared.refreshLayoutIfNeeded()
     }
 
-    @objc public func updateDuoSideTabBar(_ config: NSDictionary) {
+    @objc public func updateDuoSideTabBar(visible: Bool, selectedIndex: Double, accentColor: String?, mutedColor: String?, badges: [NSNumber]) {
+        let badgeValues = badges.map { $0.intValue }
         DuoSideTabBarManager.shared.delegate = delegate
-        DuoSideTabBarManager.shared.update(from: config)
+        DuoSideTabBarManager.shared.update(
+            visible: visible,
+            selectedIndex: Int(selectedIndex),
+            accentHex: accentColor ?? "#166de0",
+            mutedHex: mutedColor ?? "#3D3C40",
+            badgeValues: badgeValues
+        )
     }
 
     @objc public func getDuoLayoutState() -> Dictionary<String, Any> {

@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass} from '@mattermost/rnutils';
+import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
 
 export const DuoLayoutMode = {
     SingleColumn: 'singleColumn',
@@ -40,7 +40,16 @@ export function normalizeDuoLayoutState(state?: DuoLayoutState | null): DuoLayou
         verticalSizeClass: (state.verticalSizeClass ?? 'unspecified') as DuoSizeClass,
         hasDivisionCapability: Boolean(state.hasDivisionCapability),
         division: normalizeDivision(state.division),
+        verticalBarEdge: normalizeVerticalBarEdge(state.verticalBarEdge),
     };
+}
+
+
+function normalizeVerticalBarEdge(edge?: DuoVerticalBarEdge): DuoVerticalBarEdge | undefined {
+    if (edge === 'leading' || edge === 'trailing' || edge === 'unspecified') {
+        return edge;
+    }
+    return undefined;
 }
 
 function normalizeDivision(division?: DuoDivisionRegion | null): DuoDivisionRegion | null {
@@ -83,27 +92,34 @@ export function resolveDuoLayoutMode(state: DuoLayoutState): DuoLayoutMode {
 }
 
 /**
- * iPhone Duo tab bar placement per Apple HIG "Designing for iPhone Duo".
- * Outer / closed Duo and inner landscape use the side strip; inner portrait and non-Duo use the bottom bar.
+ * iPhone Duo dock placement. The system trait decides the edge.
+ * Leading or trailing means the side dock. Unspecified means the bottom bar.
  */
+const DUO_DISPLAY_ASPECT = 1.7;
+
 export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
-    if (!state.hasDivisionCapability) {
+    if (state.verticalBarEdge === 'leading' || state.verticalBarEdge === 'trailing') {
+        return TabBarPose.Side;
+    }
+    if (state.verticalBarEdge === 'unspecified') {
         return TabBarPose.Bottom;
     }
 
-    const {width, height, division} = state;
+    const {width, height, division, hasDivisionCapability} = state;
     if (width <= 0 || height <= 0) {
         return TabBarPose.Bottom;
     }
 
     const landscape = width > height;
-    const activeDivision = division?.isActive && division.width > 0 && division.height > 0;
+    const activeDivision = Boolean(division?.isActive && division.width > 0 && division.height > 0);
+    const aspect = Math.max(width, height) / Math.min(width, height);
+    const duoShapedDisplay = aspect < DUO_DISPLAY_ASPECT;
 
-    if (!activeDivision) {
-        return TabBarPose.Side;
+    if (activeDivision) {
+        return landscape ? TabBarPose.Side : TabBarPose.Bottom;
     }
 
-    if (landscape) {
+    if (hasDivisionCapability || duoShapedDisplay) {
         return TabBarPose.Side;
     }
 

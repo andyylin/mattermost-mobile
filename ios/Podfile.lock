@@ -4496,7 +4496,7 @@ SPEC CHECKSUMS:
   fmt: 530618a01105dae0fa3a2f27c81ae11fa8f67eac
   Gekidou: 7eca70f988ef819f15383aeeb2b913f18650c58d
   glog: 5683914934d5b6e4240e497e0f4a3b42d1854183
-  hermes-engine: 28814c9c9296d16aef26cb514de5378d18885e44
+  hermes-engine: 50c595e878698babe73981e630c6eb0b8f632f0f
   KituraContracts: e845e60dc8627ad0a76fa55ef20a45451d8f830b
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   livekit-react-native: fdecaea86ea91c7943c56ada4ab4bf9f22ee6ff3

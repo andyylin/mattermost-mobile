@@ -5,8 +5,6 @@ import RNUtils from '@mattermost/rnutils';
 import {useEffect} from 'react';
 import {DeviceEventEmitter, Platform} from 'react-native';
 
-import {useTabBarPose} from '@hooks/duo_layout';
-import {TabBarPose} from '@utils/duo_layout';
 import {changeOpacity} from '@utils/theme';
 
 import {pressTabAtIndex} from './tab_navigation';
@@ -20,8 +18,7 @@ type Params = Pick<BottomTabBarProps, 'state' | 'navigation'> & {
 };
 
 export function useDuoSideTabBar({state, navigation, tabs, theme}: Params) {
-    const pose = useTabBarPose();
-    const usesNativeSideBar = Platform.OS === 'ios' && pose === TabBarPose.Side;
+    const usesNativeSideBar = Platform.OS === 'ios';
     const activeTabIndex = Math.max(0, tabs.findIndex((route) => route.key === state.routes[state.index]?.key));
     const homeBadge = useHomeTabBadge(activeTabIndex === 0);
 

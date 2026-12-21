@@ -23,7 +23,7 @@ import {getCurrentUser, queryUsersById} from '@queries/servers/user';
 import {navigateToRoot, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
-import {isTablet} from '@utils/helpers';
+import {isMasterDetailDevice} from '@utils/helpers';
 import {logDebug, logError, logInfo} from '@utils/log';
 import {displayGroupMessageName, displayUsername, getUserIdFromChannelName} from '@utils/user';
 
@@ -37,7 +37,7 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
         let models: Model[] = [];
         const dt = Date.now();
-        const isTabletDevice = isTablet();
+        const isTabletDevice = isMasterDetailDevice();
         const system = await getCommonSystemValues(database);
         const member = await getMyChannel(database, channelId);
 

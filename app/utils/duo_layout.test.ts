@@ -63,6 +63,28 @@ describe('resolveTabBarPose', () => {
         expect(resolveTabBarPose(state({width: 390, height: 844}))).toBe(TabBarPose.Bottom);
     });
 
+    it('should use the side bar on the Duo outer display when the fold is not reported', () => {
+        expect(resolveTabBarPose(state({
+            width: 466,
+            height: 678,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: false,
+        }))).toBe(TabBarPose.Side);
+    });
+
+    it('should follow the system vertical bar edge', () => {
+        expect(resolveTabBarPose(state({
+            width: 390,
+            height: 844,
+            verticalBarEdge: 'trailing',
+        }))).toBe(TabBarPose.Side);
+        expect(resolveTabBarPose(state({
+            width: 466,
+            height: 678,
+            verticalBarEdge: 'unspecified',
+        }))).toBe(TabBarPose.Bottom);
+    });
+
     it('should use the side bar on Duo outer closed display in every orientation', () => {
         expect(resolveTabBarPose(state({
             width: 402,

@@ -58,6 +58,8 @@ export type DuoSafeAreaInsets = Readonly<{
   right: Double;
 }>
 
+export type DuoVerticalBarEdge = 'unspecified' | 'leading' | 'trailing';
+
 export type DuoLayoutState = Readonly<{
   width: Double;
   height: Double;
@@ -66,6 +68,7 @@ export type DuoLayoutState = Readonly<{
   hasDivisionCapability: boolean;
   division?: DuoDivisionRegion | null;
   safeAreaInsets?: DuoSafeAreaInsets | null;
+  verticalBarEdge?: DuoVerticalBarEdge;
 }>
 
 export type DuoSideTabBarUpdate = Readonly<{

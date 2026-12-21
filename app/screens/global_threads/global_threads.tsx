@@ -14,7 +14,7 @@ import RoundedHeaderContext from '@components/rounded_header_context';
 import {Events, Screens} from '@constants';
 import {useServerUrl} from '@context/server';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
-import {useIsTablet} from '@hooks/device';
+import {useMasterDetailLayout} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useTeamSwitch} from '@hooks/team_switch';
 import useTabs, {type TabDefinition} from '@hooks/use_tabs';
@@ -45,7 +45,7 @@ const GlobalThreads = ({globalThreadsTab, hasUnreads, teamId}: Props) => {
     const serverUrl = useServerUrl();
     const intl = useIntl();
     const switchingTeam = useTeamSwitch();
-    const isTablet = useIsTablet();
+    const isTablet = useMasterDetailLayout();
     const flatListRef = useRef<FlatList<ThreadModel>>(null);
     const defaultHeight = useDefaultHeaderHeight();
 

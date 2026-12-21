@@ -1,69 +1,72 @@
 import UIKit
 
-/// Native Liquid Glass vertical tab capsule for iPhone Duo side-bar poses.
+/// Installs the system tab bar controller as the window root.
+/// UIKit owns the Liquid Glass dock and chooses the edge.
 @objc public final class DuoSideTabBarManager: NSObject {
     @objc public static let shared = DuoSideTabBarManager()
 
-    private weak var hostWindow: UIWindow?
-    private var barView: DuoSideTabBarView?
+    private var dock: DuoDockController?
     weak var delegate: RNUtilsDelegate?
 
-  private override init() {
+    private override init() {
         super.init()
     }
 
     @objc public func refreshLayoutIfNeeded() {
         DispatchQueue.main.async { [weak self] in
-            self?.barView?.setNeedsLayout()
-            self?.barView?.layoutIfNeeded()
+            self?.dock?.view.setNeedsLayout()
         }
     }
 
-    @objc public func update(from config: NSDictionary) {
+    func update(visible: Bool, selectedIndex: Int, accentHex: String, mutedHex: String, badgeValues: [Int]) {
         DispatchQueue.main.async { [weak self] in
-            self?.apply(config)
+            self?.apply(
+                visible: visible,
+                selectedIndex: selectedIndex,
+                accentHex: accentHex,
+                mutedHex: mutedHex,
+                badgeValues: badgeValues
+            )
         }
     }
 
-    private func apply(_ config: NSDictionary) {
-        let visible = (config["visible"] as? Bool) ?? false
-        let selectedIndex = (config["selectedIndex"] as? Int) ?? 0
-        let accentHex = config["accentColor"] as? String ?? "#166de0"
-        let mutedHex = config["mutedColor"] as? String ?? "#3D3C40"
-        let badgeValues = config["badges"] as? [Int] ?? []
-
+    private func apply(visible: Bool, selectedIndex: Int, accentHex: String, mutedHex: String, badgeValues: [Int]) {
         guard visible else {
-            barView?.removeFromSuperview()
-            barView = nil
-            hostWindow = nil
-            return
-        }
-
-        guard let window = UIApplication.shared.delegate?.window ?? nil else {
-            return
-        }
-        hostWindow = window
-
-        let bar: DuoSideTabBarView
-        if let existing = barView, existing.window === window {
-            bar = existing
-        } else {
-            barView?.removeFromSuperview()
-            bar = DuoSideTabBarView()
-            bar.onSelect = { [weak self] index in
-                self?.delegate?.sendEvent(name: "DuoSideTabBarPressed", result: ["index": index])
+            if #available(iOS 18.0, *) {
+                dock?.setTabBarHidden(true, animated: false)
             }
-            window.addSubview(bar)
-            barView = bar
+            return
         }
-
-        bar.apply(
+        guard let dock = ensureDock() else {
+            return
+        }
+        if #available(iOS 18.0, *) {
+            dock.setTabBarHidden(false, animated: false)
+        }
+        dock.update(
             selectedIndex: selectedIndex,
-            accentColor: UIColor.fromHex(accentHex) ?? .systemBlue,
-            mutedColor: UIColor.fromHex(mutedHex) ?? .secondaryLabel,
+            accent: UIColor.fromHex(accentHex) ?? .systemBlue,
+            muted: UIColor.fromHex(mutedHex) ?? .secondaryLabel,
             badges: badgeValues
         )
-        bar.setNeedsLayout()
+    }
+
+    private func ensureDock() -> DuoDockController? {
+        if let dock {
+            return dock
+        }
+        guard let window = UIApplication.shared.delegate?.window ?? nil,
+              let root = window.rootViewController,
+              !(root is DuoDockController) else {
+            return dock
+        }
+        let created = DuoDockController(content: root)
+        created.onSelect = { [weak self] index in
+            self?.delegate?.sendEvent(name: "DuoSideTabBarPressed", result: ["index": index])
+        }
+        window.rootViewController = created
+        dock = created
+        return created
     }
 }
 
