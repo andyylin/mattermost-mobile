@@ -32,9 +32,7 @@ import UIKit
 
     private func apply(visible: Bool, selectedIndex: Int, accentHex: String, mutedHex: String, badgeValues: [Int]) {
         guard visible else {
-            if #available(iOS 18.0, *) {
-                dock?.setTabBarHidden(true, animated: false)
-            }
+            removeDockIfNeeded()
             return
         }
         guard let dock = ensureDock() else {
@@ -51,11 +49,36 @@ import UIKit
         )
     }
 
+    private func removeDockIfNeeded() {
+        guard let dock else {
+            return
+        }
+        guard let window = Self.keyWindow() else {
+            self.dock = nil
+            return
+        }
+        let content = dock.unwrapContent()
+        if window.rootViewController === dock {
+            window.rootViewController = content
+        }
+        self.dock = nil
+    }
+
+    private static func keyWindow() -> UIWindow? {
+        if let window = UIApplication.shared.delegate?.window ?? nil {
+            return window
+        }
+        return UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }
+    }
+
     private func ensureDock() -> DuoDockController? {
         if let dock {
             return dock
         }
-        guard let window = UIApplication.shared.delegate?.window ?? nil,
+        guard let window = Self.keyWindow(),
               let root = window.rootViewController,
               !(root is DuoDockController) else {
             return dock
@@ -65,6 +88,7 @@ import UIKit
             self?.delegate?.sendEvent(name: "DuoSideTabBarPressed", result: ["index": index])
         }
         window.rootViewController = created
+        created.installSystemDockIfNeeded()
         dock = created
         return created
     }

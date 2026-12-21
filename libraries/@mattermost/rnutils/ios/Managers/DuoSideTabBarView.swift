@@ -6,12 +6,16 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
     private let content: UIViewController
     private let hosts: [DuoDockHostController]
     private var suppressSelection = false
+    private var embeddedHost: DuoDockHostController?
     var onSelect: ((Int) -> Void)?
 
     init(content: UIViewController) {
         self.content = content
         self.hosts = (0..<5).map { _ in DuoDockHostController() }
         super.init(nibName: nil, bundle: nil)
+        for host in hosts {
+            host.dockRoot = self
+        }
     }
 
     @available(*, unavailable)
@@ -22,13 +26,24 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         delegate = self
-        if #available(iOS 18.0, *) {
-            mode = .tabBar
-            tabs = makeTabs()
-            embedContent(in: selectedViewController as? DuoDockHostController ?? hosts[0])
-        }
         if #available(iOS 26.0, *) {
             tabBarMinimizeBehavior = .never
+        }
+    }
+
+  /// Call only after this controller is the window root so React can be embedded safely.
+    func installSystemDockIfNeeded() {
+        if #available(iOS 18.0, *) {
+            guard tabs.isEmpty else {
+                return
+            }
+            mode = .tabBar
+            tabs = makeTabs()
+            if let host = selectedViewController as? DuoDockHostController {
+                embedContent(in: host)
+            } else {
+                embedContent(in: hosts[0])
+            }
         }
     }
 
@@ -39,7 +54,7 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
             for (index, tab) in current.enumerated() {
                 tab.badgeValue = index < badges.count && badges[index] > 0 ? String(badges[index]) : nil
             }
-            guard hosts.indices.contains(selectedIndex) else {
+            guard current.indices.contains(selectedIndex) else {
                 return
             }
             let tab = current[selectedIndex]
@@ -49,16 +64,11 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
             suppressSelection = true
             selectedTab = tab
             suppressSelection = false
-            embedContent(in: hosts[selectedIndex])
+            if let host = host(for: tab) {
+                embedContent(in: host)
+            }
         }
         tabBar.unselectedItemTintColor = muted
-    }
-
-    func tabBarController(_ tabBarController: UITabBarController, shouldSelectTab tab: UITab) -> Bool {
-        if let host = host(for: tab) {
-            embedContent(in: host)
-        }
-        return true
     }
 
     func tabBarController(_ tabBarController: UITabBarController, didSelectTab selectedTab: UITab, previousTab: UITab?) {
@@ -71,6 +81,16 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
         onSelect?(index)
     }
 
+    func unwrapContent() -> UIViewController {
+        if content.parent != nil {
+            content.willMove(toParent: nil)
+            content.view.removeFromSuperview()
+            content.removeFromParent()
+        }
+        embeddedHost = nil
+        return content
+    }
+
     private func host(for tab: UITab) -> DuoDockHostController? {
         guard let index = Int(tab.identifier), hosts.indices.contains(index) else {
             return nil
@@ -79,6 +99,10 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
     }
 
     private func embedContent(in host: DuoDockHostController) {
+        guard embeddedHost !== host else {
+            return
+        }
+        embeddedHost = host
         host.embed(content)
     }
 
@@ -100,9 +124,16 @@ final class DuoDockController: UITabBarController, UITabBarControllerDelegate {
 }
 
 final class DuoDockHostController: UIViewController {
+    weak var dockRoot: UIViewController?
+
     func embed(_ content: UIViewController) {
         guard content.parent !== self else {
             return
+        }
+        if let window = view.window ?? content.view.window ?? dockRoot?.view.window,
+           window.rootViewController === content,
+           let dockRoot {
+            window.rootViewController = dockRoot
         }
         if content.parent != nil {
             content.willMove(toParent: nil)
