@@ -75,6 +75,23 @@ class SplitView {
             return null
         }
 
+        fun getDuoLayoutState(): WritableMap {
+            val map = Arguments.createMap()
+            val bounds = FoldableObserver.getInstance()?.getCurrentWindowDimensions()
+            if (bounds != null) {
+                map.putDouble("width", bounds.width().toDouble())
+                map.putDouble("height", bounds.height().toDouble())
+            } else {
+                map.putDouble("width", 0.0)
+                map.putDouble("height", 0.0)
+            }
+            map.putString("horizontalSizeClass", "unspecified")
+            map.putString("verticalSizeClass", "unspecified")
+            map.putBoolean("hasDivisionCapability", false)
+            map.putNull("division")
+            return map
+        }
+
         fun emitDimensionsChanged() {
             val map = getWindowDimensions()
             RNUtilsModuleImpl.sendJSEvent(Events.DIMENSIONS_CHANGED.event, map)

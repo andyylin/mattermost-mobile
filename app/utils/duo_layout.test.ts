@@ -1,0 +1,59 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import {type DuoLayoutState} from '@mattermost/rnutils';
+
+import {DuoLayoutMode, resolveDuoLayoutMode} from './duo_layout';
+
+function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
+    return {
+        horizontalSizeClass: 'compact',
+        verticalSizeClass: 'regular',
+        hasDivisionCapability: false,
+        division: null,
+        ...partial,
+    };
+}
+
+describe('resolveDuoLayoutMode', () => {
+    it('should use a single column on a compact closed outer display', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+        }));
+        expect(mode).toBe(DuoLayoutMode.SingleColumn);
+    });
+
+    it('should use side-by-side on open inner landscape with division capability', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
+
+    it('should keep side-by-side when partially folded in landscape', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 900,
+            height: 700,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: {x: 430, y: 0, width: 40, height: 700, isActive: true},
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
+
+    it('should stack content around a horizontal fold in portrait', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+        }));
+        expect(mode).toBe(DuoLayoutMode.PortraitFoldStack);
+    });
+});

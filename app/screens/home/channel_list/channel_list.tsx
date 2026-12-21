@@ -19,6 +19,7 @@ import {Screens} from '@constants';
 import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
@@ -76,6 +77,7 @@ const ChannelListScreen = (props: ChannelProps) => {
     const intl = useIntl();
 
     const isTablet = useIsTablet();
+    const masterDetail = useMasterDetailLayout();
     const route = useRoute();
     const isFocused = useIsFocused();
     const navigation = useNavigation();
@@ -218,10 +220,10 @@ const ChannelListScreen = (props: ChannelProps) => {
                         moreThanOneTeam={props.hasMoreThanOneTeam}
                         hasChannels={props.hasChannels}
                     />
-                    {isTablet && props.hasChannels &&
+                    {masterDetail && props.hasChannels &&
                     <AdditionalTabletView/>
                     }
-                    {props.showIncomingCalls && !isTablet &&
+                    {props.showIncomingCalls && !masterDetail &&
                     <FloatingCallContainer
                         showIncomingCalls={props.showIncomingCalls}
                         channelsScreen={true}

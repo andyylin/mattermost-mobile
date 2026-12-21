@@ -46,6 +46,11 @@ class RNUtilsModule(context: ReactApplicationContext) :
         return implementation.getWindowDimensions()
     }
 
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getDuoLayoutState(): WritableMap {
+        return implementation.getDuoLayoutState()
+    }
+
     @ReactMethod
     fun setHasRegisteredLoad() {
         implementation.setHasRegisteredLoad()

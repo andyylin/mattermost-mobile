@@ -9,6 +9,7 @@ import {SafeAreaView, type Edge} from 'react-native-safe-area-context';
 import {handleTeamChange} from '@actions/remote/team';
 import AgentsButton from '@agents/components/agents_button';
 import DraftsButton from '@components/drafts_buttton';
+import DuoPortraitFoldSplit from '@components/duo_portrait_fold_split';
 import Loading from '@components/loading';
 import ThreadsButton from '@components/threads_button';
 import {Events, Screens} from '@constants';
@@ -16,6 +17,7 @@ import {TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import DatabaseManager from '@database/manager';
+import {useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsTablet} from '@hooks/device';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
@@ -81,9 +83,12 @@ const CategoriesList = ({
     const styles = getStyleSheet(theme);
     const {width} = useWindowDimensions();
     const isTablet = useIsTablet();
+    const portraitFoldStack = useDuoPortraitFoldStack();
+    const masterDetail = useMasterDetailLayout();
+    const splitPane = isTablet || masterDetail;
     const isTeamLoading = useTeamsLoading(serverUrl);
-    const tabletWidth = useSharedValue(isTablet ? getTabletWidth(moreThanOneTeam) : 0);
-    const [activeScreen, setActiveScreen] = useState<ScreenType>(isTablet && lastChannelId ? lastChannelId : Screens.CHANNEL);
+    const tabletWidth = useSharedValue(splitPane ? getTabletWidth(moreThanOneTeam) : 0);
+    const [activeScreen, setActiveScreen] = useState<ScreenType>(splitPane && lastChannelId ? lastChannelId : Screens.CHANNEL);
 
     const healedRef = useRef(false);
     useEffect(() => {
@@ -111,13 +116,13 @@ const CategoriesList = ({
     }, [hasChannels, isTeamLoading, serverUrl]);
 
     useEffect(() => {
-        if (isTablet) {
+        if (splitPane) {
             tabletWidth.value = getTabletWidth(moreThanOneTeam);
         }
 
         // tabletWidth is a sharedValue, so it's safe to ignore this warning
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isTablet, moreThanOneTeam]);
+    }, [splitPane, moreThanOneTeam]);
 
     useEffect(() => {
         const listener = DeviceEventEmitter.addListener(Events.ACTIVE_SCREEN, (screen: string) => {
@@ -134,14 +139,14 @@ const CategoriesList = ({
     }, []);
 
     const tabletStyle = useAnimatedStyle(() => {
-        if (!isTablet) {
+        if (!splitPane) {
             return {
                 maxWidth: width,
             };
         }
 
         return {maxWidth: withTiming(tabletWidth.value, {duration: 350})};
-    }, [isTablet, width]);
+    }, [splitPane, width]);
 
     const threadButtonComponent = useMemo(() => {
         if (!isCRTEnabled) {
@@ -230,13 +235,30 @@ const CategoriesList = ({
                 style={styles.flex}
             >
                 <SubHeader/>
-                <Categories
-                    isTablet={isTablet}
-                    listHeader={listHeader}
-                />
+                {portraitFoldStack ? (
+                    <DuoPortraitFoldSplit
+                        top={(
+                            <Categories
+                                isTablet={splitPane}
+                                duoFoldSection='channels'
+                            />
+                        )}
+                        bottom={(
+                            <Categories
+                                isTablet={splitPane}
+                                duoFoldSection='directMessages'
+                            />
+                        )}
+                    />
+                ) : (
+                    <Categories
+                        isTablet={splitPane}
+                        listHeader={listHeader}
+                    />
+                )}
             </SafeAreaView>
         );
-    }, [hasChannels, isInitialSync, isTablet, isTeamLoading, listHeader, styles.flex]);
+    }, [hasChannels, isInitialSync, isTablet, isTeamLoading, listHeader, portraitFoldStack, styles.flex]);
 
     return (
         <Animated.View style={[styles.container, tabletStyle]}>

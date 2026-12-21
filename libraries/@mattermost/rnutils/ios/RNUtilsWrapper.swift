@@ -55,17 +55,14 @@ import React
             var width: CGFloat = 0
             var height: CGFloat = 0
 
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                // On iPad, use window bounds for Split View/Stage Manager
-                width = bounds.width
-                height = bounds.height
-            } else {
-                // On iPhone, use screen bounds for reliability
-                width = screen.width
-                height = screen.height
-            }
+            // Use window bounds so foldable and multi-window layouts see the real size.
+            width = bounds.width
+            height = bounds.height
 
             isSplitView(screen: screen, bounds: bounds)
+            if let w = UIApplication.shared.delegate?.window, let window = w {
+                publishDuoLayout(for: window)
+            }
             
             if width == 0 || height == 0 {
                 return
@@ -84,6 +81,7 @@ import React
             guard let w = UIApplication.shared.delegate?.window, let window = w else { return }
             window.addObserver(self, forKeyPath: "frame", options: .new, context: nil)
             NotificationCenter.default.addObserver(self, selector: #selector(self.orientationChanged), name: UIDevice.orientationDidChangeNotification, object: nil)
+            self.publishDuoLayout(for: window)
         }
     }
     
@@ -104,6 +102,26 @@ import React
                 "isTablet": UIDevice.current.userInterfaceIdiom == .pad,
             ])
         }
+    }
+
+    private func publishDuoLayout(for window: UIWindow) {
+        let payload = DuoLayoutManager.layoutPayload(for: window)
+        delegate?.sendEvent(name: "DuoLayoutChanged", result: payload)
+    }
+
+    @objc public func getDuoLayoutState() -> Dictionary<String, Any> {
+        let queue = DispatchQueue.main
+        let group = DispatchGroup()
+        var payload = DuoLayoutManager.layoutPayload(for: nil)
+        group.enter()
+        queue.async(group: group) {
+            if let w = UIApplication.shared.delegate?.window, let window = w {
+                payload = DuoLayoutManager.layoutPayload(for: window)
+            }
+            group.leave()
+        }
+        group.wait()
+        return payload
     }
     
     @objc public func getAppGroupId() -> String {

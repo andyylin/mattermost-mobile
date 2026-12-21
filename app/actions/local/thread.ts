@@ -15,7 +15,7 @@ import {navigateToScreen, dismissToStackRoot, navigateToRoot} from '@screens/nav
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
 import {deleteDownloadedFiles} from '@utils/file';
-import {isTablet} from '@utils/helpers';
+import {isMasterDetailDevice, isTablet} from '@utils/helpers';
 import {logError} from '@utils/log';
 
 import type Model from '@nozbe/watermelondb/Model';
@@ -109,7 +109,11 @@ export const switchToThread = async (serverUrl: string, rootId: string, isFromNo
         }
 
         await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
-        navigateToScreen(Screens.THREAD, {rootId, channelName: channel.displayName});
+        if (isMasterDetailDevice()) {
+            DeviceEventEmitter.emit(Navigation.NAVIGATION_HOME, Screens.THREAD, {rootId, channelName: channel.displayName});
+        } else {
+            navigateToScreen(Screens.THREAD, {rootId, channelName: channel.displayName});
+        }
         DeviceEventEmitter.emit(Events.CLOSE_INPUT_ACCESSORY_VIEW);
 
         return {};

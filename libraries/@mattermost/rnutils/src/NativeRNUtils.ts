@@ -41,6 +41,25 @@ export type WindowDimensionsChanged = Readonly<{
   height: Double;
 }>
 
+export type DuoSizeClass = 'compact' | 'regular' | 'unspecified';
+
+export type DuoDivisionRegion = Readonly<{
+  x: Double;
+  y: Double;
+  width: Double;
+  height: Double;
+  isActive: boolean;
+}>
+
+export type DuoLayoutState = Readonly<{
+  width: Double;
+  height: Double;
+  horizontalSizeClass: DuoSizeClass;
+  verticalSizeClass: DuoSizeClass;
+  hasDivisionCapability: boolean;
+  division?: DuoDivisionRegion | null;
+}>
+
 type HasRegisteredLoadResponse = {
   hasRegisteredLoad: boolean;
 }
@@ -55,6 +74,7 @@ export interface Spec extends TurboModule {
     saveFile: (filePath: string) => Promise<string>;
 
     getWindowDimensions: () => WindowDimensionsChanged;
+    getDuoLayoutState: () => DuoLayoutState;
     isRunningInSplitView: () => SplitView;
     unlockOrientation: () => void;
     lockPortrait: () => void;

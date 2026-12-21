@@ -2,6 +2,8 @@
 // See LICENSE.txt for license information.
 
 import RNUtils, {type SplitViewResult} from '@mattermost/rnutils';
+
+import {DuoLayoutMode, normalizeDuoLayoutState, resolveDuoLayoutMode} from '@utils/duo_layout';
 import moment, {type Moment} from 'moment-timezone';
 import {Platform} from 'react-native';
 
@@ -190,6 +192,17 @@ export function isTablet() {
         return false;
     }
     return result.isTablet && !result.isSplit;
+}
+
+export function isMasterDetailDevice() {
+    if (isTablet()) {
+        return true;
+    }
+    if (Platform.OS !== 'ios') {
+        return false;
+    }
+    const duoState = normalizeDuoLayoutState(RNUtils.getDuoLayoutState());
+    return resolveDuoLayoutMode(duoState) === DuoLayoutMode.SideBySide;
 }
 
 export const pluckUnique = (key: string) => (array: Array<{[key: string]: unknown}>) => Array.from(new Set(array.map((obj) => obj[key])));

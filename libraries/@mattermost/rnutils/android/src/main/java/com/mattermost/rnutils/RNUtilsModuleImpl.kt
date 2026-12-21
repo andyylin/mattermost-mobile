@@ -159,6 +159,10 @@ class RNUtilsModuleImpl(private val reactContext: ReactApplicationContext): Life
         return SplitView.getWindowDimensions()
     }
 
+    fun getDuoLayoutState(): WritableMap {
+        return SplitView.getDuoLayoutState()
+    }
+
     fun setHasRegisteredLoad() {
         hasRegisteredLoad = true
     }

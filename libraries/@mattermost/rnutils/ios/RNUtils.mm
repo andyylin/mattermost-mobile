@@ -76,6 +76,10 @@ RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getWindowDimensions, NSDictionary*, window
     return [wrapper getWindowDimensions];
 }
 
+RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getDuoLayoutState, NSDictionary*, duoLayoutState) {
+    return [wrapper getDuoLayoutState];
+}
+
 RCT_REMAP_BLOCKING_SYNCHRONOUS_METHOD(getHasRegisteredLoad, NSDictionary*, getLoad) {
     return [wrapper getHasRegisteredLoad];
 }
@@ -191,6 +195,10 @@ RCT_EXPORT_METHOD(createZipFile:(NSArray<NSString *> *)paths
 
 - (NSDictionary *)getWindowDimensions {
     return [wrapper getWindowDimensions];
+}
+
+- (NSDictionary *)getDuoLayoutState {
+    return [wrapper getDuoLayoutState];
 }
 
 - (NSDictionary *)getHasRegisteredLoad {
