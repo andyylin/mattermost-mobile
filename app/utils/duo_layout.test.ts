@@ -140,4 +140,16 @@ describe('usesDuoSystemTabBar', () => {
             verticalBarEdge: 'trailing',
         }))).toBe(true);
     });
+
+    it('should use the native bar on open inner portrait side-by-side', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
+        expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
+        expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
+    });
 });

@@ -106,7 +106,8 @@ export function usesDuoSystemTabBar(state: DuoLayoutState): boolean {
     if (resolveTabBarPose(state) === TabBarPose.Side) {
         return true;
     }
-    return resolveDuoLayoutMode(state) === DuoLayoutMode.PortraitFoldStack;
+    const mode = resolveDuoLayoutMode(state);
+    return mode === DuoLayoutMode.PortraitFoldStack || mode === DuoLayoutMode.SideBySide;
 }
 
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {
