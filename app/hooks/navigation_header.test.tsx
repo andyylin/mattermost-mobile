@@ -578,7 +578,8 @@ describe('navigation_header', () => {
             // eslint-disable-next-line new-cap
             const element = HeaderLeftComponent();
 
-            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
+            const viewElement = element.props.children as React.ReactElement<ViewProps>;
+            const buttonElement = viewElement.props.children as React.ReactElement<NavigationButtonProps>;
             expect(buttonElement.props.testID).toBeUndefined();
         });
     });
