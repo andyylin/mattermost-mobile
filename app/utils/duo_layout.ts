@@ -278,3 +278,61 @@ export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | unde
     }
     return division.y + (division.height / 2);
 }
+
+function roundLayoutDimension(value: number): number {
+    return Math.round(value);
+}
+
+function divisionsEqual(lhs: DuoDivisionRegion | null, rhs: DuoDivisionRegion | null): boolean {
+    if (!lhs && !rhs) {
+        return true;
+    }
+    if (!lhs || !rhs) {
+        return false;
+    }
+    return roundLayoutDimension(lhs.x) === roundLayoutDimension(rhs.x) &&
+        roundLayoutDimension(lhs.y) === roundLayoutDimension(rhs.y) &&
+        roundLayoutDimension(lhs.width) === roundLayoutDimension(rhs.width) &&
+        roundLayoutDimension(lhs.height) === roundLayoutDimension(rhs.height) &&
+        lhs.isActive === rhs.isActive;
+}
+
+function occlusionRegionsEqual(lhs: readonly DuoOcclusionRegion[], rhs: readonly DuoOcclusionRegion[]): boolean {
+    if (lhs.length !== rhs.length) {
+        return false;
+    }
+    for (let index = 0; index < lhs.length; index += 1) {
+        if (!divisionsEqual(lhs[index], rhs[index])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+function safeAreaInsetsEqual(lhs: DuoSafeAreaInsets | null, rhs: DuoSafeAreaInsets | null): boolean {
+    if (!lhs && !rhs) {
+        return true;
+    }
+    if (!lhs || !rhs) {
+        return false;
+    }
+    return roundLayoutDimension(lhs.top) === roundLayoutDimension(rhs.top) &&
+        roundLayoutDimension(lhs.left) === roundLayoutDimension(rhs.left) &&
+        roundLayoutDimension(lhs.bottom) === roundLayoutDimension(rhs.bottom) &&
+        roundLayoutDimension(lhs.right) === roundLayoutDimension(rhs.right);
+}
+
+/** Whether two layout snapshots would drive the same Duo UI decisions. */
+export function duoLayoutStatesEqual(lhs: DuoLayoutState, rhs: DuoLayoutState): boolean {
+    const left = normalizeDuoLayoutState(lhs);
+    const right = normalizeDuoLayoutState(rhs);
+    return roundLayoutDimension(left.width) === roundLayoutDimension(right.width) &&
+        roundLayoutDimension(left.height) === roundLayoutDimension(right.height) &&
+        left.horizontalSizeClass === right.horizontalSizeClass &&
+        left.verticalSizeClass === right.verticalSizeClass &&
+        left.hasDivisionCapability === right.hasDivisionCapability &&
+        left.verticalBarEdge === right.verticalBarEdge &&
+        safeAreaInsetsEqual(left.safeAreaInsets ?? null, right.safeAreaInsets ?? null) &&
+        divisionsEqual(left.division ?? null, right.division ?? null) &&
+        occlusionRegionsEqual(left.occlusionRegions ?? [], right.occlusionRegions ?? []);
+}

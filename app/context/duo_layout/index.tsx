@@ -5,7 +5,7 @@ import RNUtils, {type DuoLayoutState} from '@mattermost/rnutils';
 import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
 import {NativeEventEmitter, Platform} from 'react-native';
 
-import {normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
+import {duoLayoutStatesEqual, normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
 
 type DuoLayoutContextValue = {
     state: DuoLayoutState;
@@ -33,6 +33,9 @@ const DuoLayoutProvider = ({children}: Props) => {
     useEffect(() => {
         const listener = utilsEmitter.addListener('DuoLayoutChanged', (payload: DuoLayoutState) => {
             const normalized = normalizeDuoLayoutState(payload);
+            if (duoLayoutStatesEqual(cachedState, normalized)) {
+                return;
+            }
             cachedState = normalized;
             setState(normalized);
         });

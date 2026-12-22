@@ -5,6 +5,8 @@ import React
     @objc public weak var delegate: RNUtilsDelegate? = nil
     @objc private var hasRegisteredLoad = false
     private var debounceWorkItem: DispatchWorkItem?
+    private var lastPublishedDuoLayoutPayload: [String: Any]?
+    private var lastSideTabBarPoseEdge: String?
     
     deinit {
         DispatchQueue.main.sync {
@@ -106,8 +108,18 @@ import React
 
     private func publishDuoLayout(for window: UIWindow) {
         let payload = DuoLayoutManager.layoutPayload(for: window)
+        if let lastPublishedDuoLayoutPayload,
+           DuoLayoutManager.isLayoutPayloadEqual(lastPublishedDuoLayoutPayload, payload) {
+            return
+        }
+        lastPublishedDuoLayoutPayload = payload
         delegate?.sendEvent(name: "DuoLayoutChanged", result: payload)
-        DuoSideTabBarManager.shared.refreshLayoutIfNeeded()
+
+        let poseEdge = DuoLayoutManager.sideTabBarPoseEdge(from: payload)
+        if lastSideTabBarPoseEdge != poseEdge {
+            lastSideTabBarPoseEdge = poseEdge
+            DuoSideTabBarManager.shared.refreshLayoutIfNeeded()
+        }
     }
 
     @objc public func updateDuoSideTabBar(visible: Bool, selectedIndex: Double, accentColor: String?, mutedColor: String?, badges: [NSNumber]) {
@@ -123,18 +135,19 @@ import React
     }
 
     @objc public func getDuoLayoutState() -> Dictionary<String, Any> {
-        let queue = DispatchQueue.main
-        let group = DispatchGroup()
-        var payload = DuoLayoutManager.layoutPayload(for: nil)
-        group.enter()
-        queue.async(group: group) {
+        if Thread.isMainThread {
             if let w = UIApplication.shared.delegate?.window, let window = w {
-                payload = DuoLayoutManager.layoutPayload(for: window)
+                let payload = DuoLayoutManager.layoutPayload(for: window)
+                lastPublishedDuoLayoutPayload = payload
+                lastSideTabBarPoseEdge = DuoLayoutManager.sideTabBarPoseEdge(from: payload)
+                return payload
             }
-            group.leave()
+            return lastPublishedDuoLayoutPayload ?? DuoLayoutManager.layoutPayload(for: nil)
         }
-        group.wait()
-        return payload
+        if let lastPublishedDuoLayoutPayload {
+            return lastPublishedDuoLayoutPayload
+        }
+        return DuoLayoutManager.layoutPayload(for: nil)
     }
     
     @objc public func getAppGroupId() -> String {

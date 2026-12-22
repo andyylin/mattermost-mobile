@@ -118,6 +118,101 @@ import UIKit
             "division": NSNull(),
             "safeAreaInsets": NSNull(),
             "occlusionRegions": [] as [[String: Any]],
+            "verticalBarEdge": "unspecified",
         ]
     }
+
+  /// Returns true when `rhs` would not change any JS layout derived from `lhs`.
+  static func isLayoutPayloadEqual(_ lhs: [String: Any], _ rhs: [String: Any]) -> Bool {
+      if roundedDimension(lhs["width"]) != roundedDimension(rhs["width"]) {
+          return false
+      }
+      if roundedDimension(lhs["height"]) != roundedDimension(rhs["height"]) {
+          return false
+      }
+      if stringValue(lhs, "horizontalSizeClass") != stringValue(rhs, "horizontalSizeClass") {
+          return false
+      }
+      if stringValue(lhs, "verticalSizeClass") != stringValue(rhs, "verticalSizeClass") {
+          return false
+      }
+      if boolValue(lhs, "hasDivisionCapability") != boolValue(rhs, "hasDivisionCapability") {
+          return false
+      }
+      if stringValue(lhs, "verticalBarEdge") != stringValue(rhs, "verticalBarEdge") {
+          return false
+      }
+      if !areInsetsEqual(lhs["safeAreaInsets"], rhs["safeAreaInsets"]) {
+          return false
+      }
+      if !areDivisionEqual(lhs["division"], rhs["division"]) {
+          return false
+      }
+      if !areOcclusionRegionsEqual(lhs["occlusionRegions"], rhs["occlusionRegions"]) {
+          return false
+      }
+      return true
+  }
+
+  static func sideTabBarPoseEdge(from payload: [String: Any]) -> String {
+      stringValue(payload, "verticalBarEdge") ?? "unspecified"
+  }
+
+  private static func roundedDimension(_ value: Any?) -> Int {
+      guard let number = value as? NSNumber else {
+          return 0
+      }
+      return Int(number.doubleValue.rounded())
+  }
+
+  private static func stringValue(_ payload: [String: Any], _ key: String) -> String? {
+      payload[key] as? String
+  }
+
+  private static func boolValue(_ payload: [String: Any], _ key: String) -> Bool {
+      (payload[key] as? NSNumber)?.boolValue ?? false
+  }
+
+  private static func areInsetsEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
+      guard let left = lhs as? [String: Any], let right = rhs as? [String: Any] else {
+          return (lhs is NSNull || lhs == nil) && (rhs is NSNull || rhs == nil)
+      }
+      let keys = ["top", "left", "bottom", "right"]
+      for key in keys {
+          if roundedDimension(left[key]) != roundedDimension(right[key]) {
+              return false
+          }
+      }
+      return true
+  }
+
+  private static func areDivisionEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
+      guard let left = lhs as? [String: Any], let right = rhs as? [String: Any] else {
+          return (lhs is NSNull || lhs == nil) && (rhs is NSNull || rhs == nil)
+      }
+      let keys = ["x", "y", "width", "height"]
+      for key in keys {
+          if roundedDimension(left[key]) != roundedDimension(right[key]) {
+              return false
+          }
+      }
+      if boolValue(left, "isActive") != boolValue(right, "isActive") {
+          return false
+      }
+      return true
+  }
+
+  private static func areOcclusionRegionsEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
+      let left = (lhs as? [[String: Any]]) ?? []
+      let right = (rhs as? [[String: Any]]) ?? []
+      if left.count != right.count {
+          return false
+      }
+      for index in left.indices {
+          if !areDivisionEqual(left[index], right[index]) {
+              return false
+          }
+      }
+      return true
+  }
 }

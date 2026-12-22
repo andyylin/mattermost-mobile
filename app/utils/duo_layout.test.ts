@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -14,6 +14,33 @@ function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' |
         ...partial,
     };
 }
+
+describe('duoLayoutStatesEqual', () => {
+    it('should treat sub-point dimension noise as the same pose', () => {
+        const base = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+        });
+        const jitter = {...base, width: 669.4, height: 950.6};
+        expect(duoLayoutStatesEqual(base, jitter)).toBe(true);
+    });
+
+    it('should detect when the tab bar pose edge changes', () => {
+        const base = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'unspecified',
+        });
+        const sideDock = {...base, verticalBarEdge: 'trailing' as const};
+        expect(duoLayoutStatesEqual(base, sideDock)).toBe(false);
+    });
+});
 
 describe('resolveDuoLayoutMode', () => {
     it('should use a single column on a compact closed outer display', () => {
