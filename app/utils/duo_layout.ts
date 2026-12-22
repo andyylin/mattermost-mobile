@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
+
 import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
 
 export const DuoLayoutMode = {
@@ -102,6 +104,30 @@ export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
 }
 
 /** iPhone Duo poses that use UITabBarController (side or bottom Liquid Glass). */
+export function isDuoInnerPortraitLayout(state: DuoLayoutState): boolean {
+    const {width, height} = state;
+    if (width <= 0 || height <= 0 || width >= height) {
+        return false;
+    }
+    const mode = resolveDuoLayoutMode(state);
+    return mode === DuoLayoutMode.SideBySide || mode === DuoLayoutMode.PortraitFoldStack;
+}
+
+export function resolveTabletSidebarBaseWidth(isTablet: boolean, state: DuoLayoutState): number {
+    if (isTablet) {
+        return TABLET_SIDEBAR_WIDTH;
+    }
+    if (isDuoInnerPortraitLayout(state)) {
+        return DUO_INNER_PORTRAIT_SIDEBAR_WIDTH;
+    }
+    return TABLET_SIDEBAR_WIDTH;
+}
+
+export function resolveChannelListTabletWidth(isTablet: boolean, moreThanOneTeam: boolean, state: DuoLayoutState): number {
+    const base = resolveTabletSidebarBaseWidth(isTablet, state);
+    return base - (moreThanOneTeam ? TEAM_SIDEBAR_WIDTH : 0);
+}
+
 export function usesDuoSystemTabBar(state: DuoLayoutState): boolean {
     if (resolveTabBarPose(state) === TabBarPose.Side) {
         return true;

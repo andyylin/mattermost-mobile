@@ -13,12 +13,12 @@ import DuoPortraitFoldSplit from '@components/duo_portrait_fold_split';
 import Loading from '@components/loading';
 import ThreadsButton from '@components/threads_button';
 import {Events, Screens} from '@constants';
-import {TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import DatabaseManager from '@database/manager';
 import {useIsTablet} from '@hooks/device';
-import {useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
+import {useDuoLayoutState, useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
+import {resolveChannelListTabletWidth} from '@utils/duo_layout';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
@@ -58,10 +58,6 @@ type ChannelListProps = {
     showPlaybooksButton?: boolean;
 };
 
-const getTabletWidth = (moreThanOneTeam: boolean) => {
-    return TABLET_SIDEBAR_WIDTH - (moreThanOneTeam ? TEAM_SIDEBAR_WIDTH : 0);
-};
-
 const CategoriesList = ({
     hasChannels,
     iconPad,
@@ -81,11 +77,13 @@ const CategoriesList = ({
     const styles = getStyleSheet(theme);
     const {width} = useWindowDimensions();
     const isTablet = useIsTablet();
+    const duoLayout = useDuoLayoutState();
     const portraitFoldStack = useDuoPortraitFoldStack();
     const masterDetail = useMasterDetailLayout();
     const splitPane = isTablet || masterDetail;
     const isTeamLoading = useTeamsLoading(serverUrl);
-    const tabletWidth = useSharedValue(splitPane ? getTabletWidth(moreThanOneTeam) : 0);
+    const channelListTabletWidth = resolveChannelListTabletWidth(isTablet, moreThanOneTeam, duoLayout);
+    const tabletWidth = useSharedValue(splitPane ? channelListTabletWidth : 0);
     const [activeScreen, setActiveScreen] = useState<ScreenType>(splitPane && lastChannelId ? lastChannelId : Screens.CHANNEL);
 
     const healedRef = useRef(false);
@@ -115,12 +113,12 @@ const CategoriesList = ({
 
     useEffect(() => {
         if (splitPane) {
-            tabletWidth.value = getTabletWidth(moreThanOneTeam);
+            tabletWidth.value = resolveChannelListTabletWidth(isTablet, moreThanOneTeam, duoLayout);
         }
 
         // tabletWidth is a sharedValue, so it's safe to ignore this warning
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [splitPane, moreThanOneTeam]);
+    }, [splitPane, moreThanOneTeam, isTablet, duoLayout.width, duoLayout.height, duoLayout.horizontalSizeClass, duoLayout.hasDivisionCapability, duoLayout.division?.isActive, duoLayout.division?.width, duoLayout.division?.height]);
 
     useEffect(() => {
         const listener = DeviceEventEmitter.addListener(Events.ACTIVE_SCREEN, (screen: string) => {

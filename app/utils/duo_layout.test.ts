@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, resolveDuoLayoutMode, resolveTabBarPose, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, resolveChannelListTabletWidth, resolveDuoLayoutMode, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -107,6 +107,54 @@ describe('resolveTabBarPose', () => {
             height: 874,
             hasDivisionCapability: true,
         }))).toBe(TabBarPose.Bottom);
+    });
+});
+
+describe('resolveTabletSidebarBaseWidth', () => {
+    it('should use a slimmer sidebar on open inner portrait', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
+        expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
+        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(240);
+        expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
+    });
+
+    it('should keep the tablet sidebar width on duo inner landscape', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveTabletSidebarBaseWidth(false, innerLandscape)).toBe(320);
+    });
+
+    it('should keep the tablet sidebar width on iPad', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveTabletSidebarBaseWidth(true, openInnerPortrait)).toBe(320);
+    });
+});
+
+describe('resolveChannelListTabletWidth', () => {
+    it('should subtract the team sidebar when multiple teams are shown', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(168);
+        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(240);
     });
 });
 
