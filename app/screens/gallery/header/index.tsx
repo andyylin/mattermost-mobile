@@ -7,12 +7,12 @@ import Animated, {type AnimatedStyle} from 'react-native-reanimated';
 import {SafeAreaView, type Edge, useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import CompassIcon from '@components/compass_icon';
+import DuoCornerControlInset from '@components/duo_corner_control_inset';
 import FormattedText from '@components/formatted_text';
 import PressableOpacity from '@components/pressable_opacity';
 import {useWindowDimensions} from '@hooks/device';
-import DuoCornerControlInset from '@components/duo_corner_control_inset';
-import {useDefaultHeaderHeight} from '@hooks/header';
 import {useDuoLayoutState} from '@hooks/duo_layout';
+import {useDefaultHeaderHeight} from '@hooks/header';
 import {isDuoInnerPortraitLayout, resolveObstructedDepthFromTop} from '@utils/duo_layout';
 import {changeOpacity} from '@utils/theme';
 import {typography} from '@utils/typography';
