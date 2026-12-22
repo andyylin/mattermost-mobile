@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -248,6 +248,16 @@ describe('resolveDuoNavigationHeaderCornerControlTop', () => {
     it('should place the control top edge below the obstructed region', () => {
         expect(resolveDuoNavigationHeaderCornerControlTop(openInnerPortrait, 'trailing')).toBe(63);
         expect(duoNavigationHeaderCornerControlClearsObstruction(openInnerPortrait, 'trailing')).toBe(true);
+    });
+
+    it('should skip corner insets when the tab bar is docked on the side', () => {
+        const sideDockPortrait = state({
+            ...openInnerPortrait,
+            verticalBarEdge: 'trailing',
+        });
+        expect(usesDuoInnerPortraitCornerInsets(sideDockPortrait)).toBe(false);
+        expect(resolveDuoNavigationHeaderCornerControlTop(sideDockPortrait, 'trailing')).toBe(0);
+        expect(resolveDuoCornerControlInsetTop(sideDockPortrait, 'trailing', 18)).toBe(0);
     });
 });
 

@@ -135,6 +135,11 @@ export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
     return TabBarPose.Bottom;
 }
 
+/** Clock/camera corner insets apply only when the status strip overlaps the app (bottom dock). */
+export function usesDuoInnerPortraitCornerInsets(state: DuoLayoutState): boolean {
+    return isDuoInnerPortraitLayout(state) && resolveTabBarPose(state) === TabBarPose.Bottom;
+}
+
 /** iPhone Duo poses that use UITabBarController (side or bottom Liquid Glass). */
 export function isDuoInnerPortraitLayout(state: DuoLayoutState): boolean {
     const {width, height} = state;
@@ -214,7 +219,7 @@ export function resolveDuoCornerControlInsetTop(
     contentTop: number,
     contentBottom?: number,
 ): number {
-    if (!isDuoInnerPortraitLayout(state)) {
+    if (!usesDuoInnerPortraitCornerInsets(state)) {
         return 0;
     }
 
@@ -231,7 +236,7 @@ export function resolveDuoNavigationHeaderCornerControlTop(
     state: DuoLayoutState,
     side: DuoHorizontalSide,
 ): number {
-    if (!isDuoInnerPortraitLayout(state)) {
+    if (!usesDuoInnerPortraitCornerInsets(state)) {
         return 0;
     }
 

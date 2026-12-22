@@ -13,7 +13,7 @@ import PressableOpacity from '@components/pressable_opacity';
 import {useWindowDimensions} from '@hooks/device';
 import {useDuoLayoutState} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
-import {isDuoInnerPortraitLayout, resolveObstructedDepthFromTop} from '@utils/duo_layout';
+import {resolveObstructedDepthFromTop, usesDuoInnerPortraitCornerInsets} from '@utils/duo_layout';
 import {changeOpacity} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -51,7 +51,7 @@ const Header = ({index, onClose, style, total}: Props) => {
     const duoLayout = useDuoLayoutState();
     const {width} = useWindowDimensions();
     const obstructedTop = resolveObstructedDepthFromTop(duoLayout, 'leading');
-    const statusBandHeight = isDuoInnerPortraitLayout(duoLayout) ? obstructedTop : insets.top;
+    const statusBandHeight = usesDuoInnerPortraitCornerInsets(duoLayout) ? obstructedTop : insets.top;
     const height = useDefaultHeaderHeight() - insets.top;
     const topContainerStyle = useMemo(() => [{height: statusBandHeight, backgroundColor: '#000'}], [statusBandHeight]);
     const closeButtonContentTop = statusBandHeight;
