@@ -435,12 +435,14 @@ describe('navigation_header', () => {
             const element = HeaderLeftComponent();
 
             expect(element).toBeDefined();
-            expect((element.type as any).name).toBe('NavigationButton');
-            expect(element.props.onPress).toBe(onClose);
-            expect(element.props.iconName).toBe('close');
-            expect(element.props.iconSize).toBe(24);
-            expect(element.props.color).toBe('#ffffff');
-            expect(element.props.testID).toBe(testID);
+            expect((element.type as any).name).toBe('DuoCornerControlInset');
+            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
+            expect((buttonElement.type as any).name).toBe('NavigationButton');
+            expect(buttonElement.props.onPress).toBe(onClose);
+            expect(buttonElement.props.iconName).toBe('close');
+            expect(buttonElement.props.iconSize).toBe(24);
+            expect(buttonElement.props.color).toBe('#ffffff');
+            expect(buttonElement.props.testID).toBe(testID);
         });
 
         it('should return header options without close button when onClose is not provided', () => {
@@ -467,8 +469,9 @@ describe('navigation_header', () => {
             const HeaderLeftComponent = result.headerLeft as () => React.ReactElement<NavigationButtonProps>;
             // eslint-disable-next-line new-cap
             const element = HeaderLeftComponent();
+            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
 
-            expect(element.props.testID).toBeUndefined();
+            expect(buttonElement.props.testID).toBeUndefined();
         });
     });
 
@@ -548,11 +551,12 @@ describe('navigation_header', () => {
 
             expect(element).toBeDefined();
 
-            // The root element is View
-            expect((element.type as any).displayName).toBe('View');
+            expect((element.type as any).name).toBe('DuoCornerControlInset');
 
-            // The NavigationButton inside View
-            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
+            const viewElement = element.props.children as React.ReactElement<ViewProps>;
+            expect((viewElement.type as any).displayName).toBe('View');
+
+            const buttonElement = viewElement.props.children as React.ReactElement<NavigationButtonProps>;
             expect((buttonElement.type as any).name).toBe('NavigationButton');
             expect(buttonElement.props.onPress).toBe(onClose);
             expect(buttonElement.props.iconName).toBe('close');
