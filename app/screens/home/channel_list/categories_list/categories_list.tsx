@@ -17,12 +17,12 @@ import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import DatabaseManager from '@database/manager';
 import {useIsTablet} from '@hooks/device';
-import {useDuoLayoutState, useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
-import {resolveChannelListTabletWidth} from '@utils/duo_layout';
+import {useDuoInnerPortraitLayout, useDuoLayoutState, useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
 import {getDefaultTeamId} from '@queries/servers/team';
+import {resolveChannelListTabletWidth} from '@utils/duo_layout';
 import {logDebug} from '@utils/log';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -39,6 +39,9 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
     flex: {
         flex: 1,
+    },
+    containerDuoInnerPortrait: {
+        paddingTop: 0,
     },
 }));
 
@@ -78,6 +81,7 @@ const CategoriesList = ({
     const {width} = useWindowDimensions();
     const isTablet = useIsTablet();
     const duoLayout = useDuoLayoutState();
+    const duoInnerPortrait = useDuoInnerPortraitLayout();
     const portraitFoldStack = useDuoPortraitFoldStack();
     const masterDetail = useMasterDetailLayout();
     const splitPane = isTablet || masterDetail;
@@ -226,12 +230,15 @@ const CategoriesList = ({
         }
 
         const safeAreaEdges: Edge[] = splitPane ? [] : ['right'];
+        const showQuickActionsAboveSearch = duoInnerPortrait && !portraitFoldStack;
+        const categoriesQuickActions = showQuickActionsAboveSearch ? null : listHeader;
 
         return (
             <SafeAreaView
                 edges={safeAreaEdges}
                 style={styles.flex}
             >
+                {showQuickActionsAboveSearch && listHeader}
                 <SubHeader/>
                 {portraitFoldStack ? (
                     <DuoPortraitFoldSplit
@@ -251,15 +258,15 @@ const CategoriesList = ({
                 ) : (
                     <Categories
                         isTablet={splitPane}
-                        listHeader={listHeader}
+                        listHeader={categoriesQuickActions}
                     />
                 )}
             </SafeAreaView>
         );
-    }, [hasChannels, isInitialSync, isTeamLoading, listHeader, portraitFoldStack, splitPane, styles.flex]);
+    }, [duoInnerPortrait, hasChannels, isInitialSync, isTeamLoading, listHeader, portraitFoldStack, splitPane, styles.flex]);
 
     return (
-        <Animated.View style={[styles.container, tabletStyle]}>
+        <Animated.View style={[styles.container, duoInnerPortrait && styles.containerDuoInnerPortrait, tabletStyle]}>
             <ChannelListHeader iconPad={iconPad}/>
             {content}
         </Animated.View>

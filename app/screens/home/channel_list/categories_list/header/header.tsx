@@ -60,12 +60,14 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     headerRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        minWidth: 0,
     },
     teamPressable: {
         flexDirection: 'row',
         alignItems: 'center',
         flexShrink: 1,
+        flex: 1,
+        minWidth: 0,
     },
     teamPressed: {
         opacity: 0.72,
@@ -90,7 +92,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         flexDirection: 'row',
         flexShrink: 0,
         gap: 8,
-        marginTop: PLUS_BUTTON_SIZE / 4,
+        alignItems: 'center',
     },
     ephemeralModeButton: {
         backgroundColor: changeOpacity(theme.sidebarTextActiveBorder, 0.16),
@@ -113,7 +115,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     subHeadingView: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingRight: 60,
+        minWidth: 0,
     },
     noTeamHeadingStyles: {
         color: changeOpacity(theme.sidebarText, 0.64),
@@ -127,11 +129,14 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     },
     outsideBox: {
         flexDirection: 'row',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
+        gap: 8,
     },
     firstBox: {
-        width: '85%', // ratio derived from the design
+        flex: 1,
         flexShrink: 1,
+        minWidth: 0,
     },
 }));
 
@@ -261,7 +266,7 @@ const ChannelListHeader = ({
                             testID='channel_list_header.team.button'
                         >
                             <Text
-                                numberOfLines={2}
+                                numberOfLines={1}
                                 ellipsizeMode='tail'
                                 style={styles.headingStyles}
                                 testID='channel_list_header.team_display_name'

@@ -14,8 +14,8 @@ export const PROFILE_PICTURE_EMOJI_SIZE = 28;
 export const TEAM_SIDEBAR_WIDTH = 72;
 export const TABLET_HEADER_HEIGHT = Platform.select({android: 10, default: 44});
 export const TABLET_SIDEBAR_WIDTH = 320;
-/** iPhone Duo inner portrait channel-list column (includes team icons when multi-team). */
-export const DUO_INNER_PORTRAIT_SIDEBAR_WIDTH = 240;
+/** iPhone Duo inner portrait names column width; team rail is separate when shown. */
+export const DUO_INNER_PORTRAIT_SIDEBAR_WIDTH = 280;
 
 export const STATUS_BAR_HEIGHT = 20;
 export const DEFAULT_HEADER_HEIGHT = Platform.select({android: 56, default: 44});

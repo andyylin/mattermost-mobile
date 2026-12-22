@@ -3,7 +3,7 @@
 
 import {useDuoLayoutContext} from '@context/duo_layout';
 import {useIsTablet} from '@hooks/device';
-import {DuoLayoutMode, getActiveDivisionBoundaryY, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
+import {DuoLayoutMode, getActiveDivisionBoundaryY, isDuoInnerPortraitLayout, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
 
 export function useDuoLayoutState() {
     return useDuoLayoutContext().state;
@@ -28,6 +28,11 @@ export function useMasterDetailLayout() {
 export function useDuoPortraitFoldStack() {
     const mode = useDuoLayoutMode();
     return mode === DuoLayoutMode.PortraitFoldStack;
+}
+
+export function useDuoInnerPortraitLayout() {
+    const state = useDuoLayoutState();
+    return isDuoInnerPortraitLayout(state);
 }
 
 export function useDuoFoldBoundaryY() {

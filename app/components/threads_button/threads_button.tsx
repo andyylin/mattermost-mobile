@@ -17,7 +17,7 @@ import {Screens} from '@constants';
 import {HOME_PADDING} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
-import {useMasterDetailLayout} from '@hooks/duo_layout';
+import {useDuoInnerPortraitLayout, useMasterDetailLayout} from '@hooks/duo_layout';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -61,6 +61,7 @@ const ThreadsButton = ({
     isOnHome = false,
 }: Props) => {
     const masterDetail = useMasterDetailLayout();
+    const duoInnerPortrait = useDuoInnerPortraitLayout();
     const serverUrl = useServerUrl();
 
     const theme = useTheme();
@@ -82,6 +83,7 @@ const ThreadsButton = ({
         const container = [
             styles.container,
             isOnHome && HOME_PADDING,
+            duoInnerPortrait && isOnHome && {marginTop: -4, paddingTop: 0},
             isActive && styles.activeItem,
             isActive && isOnHome && {
                 paddingLeft: HOME_PADDING.paddingLeft - styles.activeItem.borderLeftWidth,
@@ -110,7 +112,7 @@ const ThreadsButton = ({
         ];
 
         return [container, icon, text, badge];
-    }, [customStyles, isActive, onCenterBg, styles, unreads, isOnHome]);
+    }, [customStyles, duoInnerPortrait, isActive, onCenterBg, styles, unreads, isOnHome]);
 
     return (
         <Pressable

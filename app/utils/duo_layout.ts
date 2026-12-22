@@ -1,9 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
-
 import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
+
+import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 
 export const DuoLayoutMode = {
     SingleColumn: 'singleColumn',
@@ -124,6 +124,9 @@ export function resolveTabletSidebarBaseWidth(isTablet: boolean, state: DuoLayou
 }
 
 export function resolveChannelListTabletWidth(isTablet: boolean, moreThanOneTeam: boolean, state: DuoLayoutState): number {
+    if (!isTablet && isDuoInnerPortraitLayout(state)) {
+        return DUO_INNER_PORTRAIT_SIDEBAR_WIDTH;
+    }
     const base = resolveTabletSidebarBaseWidth(isTablet, state);
     return base - (moreThanOneTeam ? TEAM_SIDEBAR_WIDTH : 0);
 }

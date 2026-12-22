@@ -120,7 +120,7 @@ describe('resolveTabletSidebarBaseWidth', () => {
         });
         expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
         expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
-        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(240);
+        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(280);
         expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
     });
 
@@ -146,15 +146,26 @@ describe('resolveTabletSidebarBaseWidth', () => {
 });
 
 describe('resolveChannelListTabletWidth', () => {
-    it('should subtract the team sidebar when multiple teams are shown', () => {
+    it('should keep full inner portrait width for the names column regardless of team count', () => {
         const openInnerPortrait = state({
             width: 669,
             height: 951,
             horizontalSizeClass: 'regular',
             hasDivisionCapability: true,
         });
-        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(168);
-        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(240);
+        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(280);
+        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(280);
+    });
+
+    it('should subtract the team sidebar on landscape and iPad when multiple teams are shown', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveChannelListTabletWidth(false, true, innerLandscape)).toBe(248);
+        expect(resolveChannelListTabletWidth(true, true, innerLandscape)).toBe(248);
     });
 });
 
