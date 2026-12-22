@@ -2,6 +2,16 @@
 
 Unofficial iPhone Duo-compatible build. Not the Mattermost app.
 
+### What it looks like
+
+![Inner portrait split view with a thread in the detail pane](docs/duo/inner-portrait.png)  
+Inner portrait: slim channel list beside an open thread.
+
+![Side dock with the system tab bar on the edge](docs/duo/side-dock.png)  
+Side dock: native glass tab bar along the display edge.
+
+![Landscape master–detail layout](docs/duo/landscape.png)  
+Landscape: channel list and conversation shown side by side.
 
 - **Minimum Server versions:** Current ESR version (11.7.0+)
 - **Supported iOS versions:** 18.0+
