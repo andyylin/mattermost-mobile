@@ -6,6 +6,7 @@ import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import ViewConstants from '@constants/view';
 import {useIsTablet} from '@hooks/device';
+import {useDuoInnerPortraitLayout, useMasterDetailLayout} from '@hooks/duo_layout';
 
 import {useDefaultHeaderHeight, useLargeHeaderHeight, useHeaderHeight, useCollapsibleHeader} from './header';
 
@@ -45,10 +46,17 @@ jest.mock('@hooks/device', () => ({
     useIsTablet: jest.fn(),
 }));
 
+jest.mock('@hooks/duo_layout', () => ({
+    useDuoInnerPortraitLayout: jest.fn(() => false),
+    useMasterDetailLayout: jest.fn(() => false),
+}));
+
 describe('Header Hooks', () => {
     beforeEach(() => {
         (useSafeAreaInsets as jest.Mock).mockReturnValue({top: 20});
         (useIsTablet as jest.Mock).mockReturnValue(false);
+        (useDuoInnerPortraitLayout as jest.Mock).mockReturnValue(false);
+        (useMasterDetailLayout as jest.Mock).mockReturnValue(false);
     });
 
     describe('useDefaultHeaderHeight', () => {
@@ -61,6 +69,13 @@ describe('Header Hooks', () => {
             (useIsTablet as jest.Mock).mockReturnValue(true);
             const {result} = renderHook(() => useDefaultHeaderHeight());
             expect(result.current).toBe(ViewConstants.TABLET_HEADER_HEIGHT + 20);
+        });
+
+        it('should omit the top inset on Duo inner portrait split detail', () => {
+            (useDuoInnerPortraitLayout as jest.Mock).mockReturnValue(true);
+            (useMasterDetailLayout as jest.Mock).mockReturnValue(true);
+            const {result} = renderHook(() => useDefaultHeaderHeight());
+            expect(result.current).toBe(ViewConstants.DEFAULT_HEADER_HEIGHT);
         });
     });
 

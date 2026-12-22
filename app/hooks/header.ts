@@ -8,6 +8,7 @@ import {scheduleOnRN} from 'react-native-worklets';
 
 import ViewConstants from '@constants/view';
 import {useIsTablet} from '@hooks/device';
+import {useDuoInnerPortraitLayout, useMasterDetailLayout} from '@hooks/duo_layout';
 
 import type {NativeScrollEvent} from 'react-native';
 
@@ -19,15 +20,34 @@ type HeaderScrollContext = {
 
 export const MAX_OVERSCROLL = 80;
 
+/** Home split already reserves the status-bar inset above the master–detail row. */
+export function useOmitsSplitDetailTopInset(): boolean {
+    const isTablet = useIsTablet();
+    const masterDetail = useMasterDetailLayout();
+    const duoInnerPortrait = useDuoInnerPortraitLayout();
+    return duoInnerPortrait && masterDetail && !isTablet;
+}
+
+export function useNavigationHeaderPaddingTop(): number {
+    const insets = useSafeAreaInsets();
+    const isTablet = useIsTablet();
+    const omitTopInset = useOmitsSplitDetailTopInset();
+    if (isTablet || omitTopInset) {
+        return 0;
+    }
+    return insets.top;
+}
+
 export const useDefaultHeaderHeight = () => {
     const insets = useSafeAreaInsets();
     const isTablet = useIsTablet();
+    const omitTopInset = useOmitsSplitDetailTopInset();
 
     let headerHeight = ViewConstants.DEFAULT_HEADER_HEIGHT;
     if (isTablet) {
         headerHeight = ViewConstants.TABLET_HEADER_HEIGHT;
     }
-    return headerHeight + insets.top;
+    return headerHeight + (omitTopInset ? 0 : insets.top);
 };
 
 export const useLargeHeaderHeight = () => {

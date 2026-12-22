@@ -9,6 +9,10 @@ import {Preferences} from '@constants';
 
 import Header from './header';
 
+jest.mock('@hooks/header', () => ({
+    useNavigationHeaderPaddingTop: jest.fn(() => 0),
+}));
+
 import type {NavigationButtonProps} from '@components/navigation_button';
 
 describe('Header', () => {

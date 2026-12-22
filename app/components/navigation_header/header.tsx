@@ -4,13 +4,11 @@
 import React, {useMemo} from 'react';
 import {Platform, Pressable, Text, View} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming, type SharedValue} from 'react-native-reanimated';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
-
 import CompassIcon from '@components/compass_icon';
 import NavigationButton, {type NavigationButtonProps} from '@components/navigation_button';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import ViewConstants from '@constants/view';
-import {useIsTablet} from '@hooks/device';
+import {useNavigationHeaderPaddingTop} from '@hooks/header';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -150,8 +148,7 @@ const Header = ({
     titleTestID = 'navigation.header.title',
 }: Props) => {
     const styles = getStyleSheet(theme);
-    const insets = useSafeAreaInsets();
-    const isTablet = useIsTablet();
+    const headerPaddingTop = useNavigationHeaderPaddingTop();
 
     const opacity = useAnimatedStyle(() => {
         if (!isLargeTitle) {
@@ -175,8 +172,8 @@ const Header = ({
 
     const containerAnimatedStyle = useAnimatedStyle(() => ({
         height: defaultHeight,
-        paddingTop: isTablet ? 0 : insets.top,
-    }), [defaultHeight, isTablet, insets.top]);
+        paddingTop: headerPaddingTop,
+    }), [defaultHeight, headerPaddingTop]);
 
     const containerStyle = useMemo(() => (
         [styles.container, containerAnimatedStyle]), [styles, containerAnimatedStyle]);
