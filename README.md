@@ -1,5 +1,8 @@
 # Mattermost Mobile v2
 
+Unofficial iPhone Duo-compatible build. Not the Mattermost app.
+
+
 - **Minimum Server versions:** Current ESR version (11.7.0+)
 - **Supported iOS versions:** 18.0+
 - **Supported Android versions:** 11.0+
