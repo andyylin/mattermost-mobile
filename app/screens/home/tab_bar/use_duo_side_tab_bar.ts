@@ -1,13 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import RNUtils from '@mattermost/rnutils';
-import {useEffect} from 'react';
+import RNUtils, {type DuoSideTabBarUpdate} from '@mattermost/rnutils';
+import {useEffect, useMemo} from 'react';
 import {DeviceEventEmitter, Platform} from 'react-native';
 
 import {useTabBarPose} from '@hooks/duo_layout';
-import {changeOpacity} from '@utils/theme';
 import {TabBarPose} from '@utils/duo_layout';
+import {changeOpacity} from '@utils/theme';
 
 import {pressTabAtIndex} from './tab_navigation';
 import {useHomeTabBadge} from './use_home_tab_badge';
@@ -19,37 +19,49 @@ type Params = Pick<BottomTabBarProps, 'state' | 'navigation'> & {
     tabs: BottomTabBarProps['state']['routes'];
 };
 
+function hiddenDockUpdate(theme: Theme): DuoSideTabBarUpdate {
+    return {
+        visible: false,
+        selectedIndex: 0,
+        accentColor: theme.buttonBg,
+        mutedColor: theme.centerChannelColor,
+        badges: [],
+    };
+}
+
 export function useDuoSideTabBar({state, navigation, tabs, theme}: Params) {
     const pose = useTabBarPose();
     const usesNativeSideBar = Platform.OS === 'ios' && pose === TabBarPose.Side;
     const activeTabIndex = Math.max(0, tabs.findIndex((route) => route.key === state.routes[state.index]?.key));
     const homeBadge = useHomeTabBadge(activeTabIndex === 0);
 
-    useEffect(() => {
-        const hidden = {
-            visible: false,
-            selectedIndex: 0,
-            accentColor: theme.buttonBg,
-            mutedColor: theme.centerChannelColor,
-            badges: [] as number[],
-        };
+    const hiddenUpdate = useMemo(() => hiddenDockUpdate(theme), [theme]);
 
+    // Hide the dock only when leaving the side pose (or unmounting), not when the selected tab or badge changes.
+    useEffect(() => {
         if (usesNativeSideBar) {
-            const badges = tabs.map((_, index) => (index === 0 ? homeBadge : 0));
-            RNUtils.updateDuoSideTabBar({
-                visible: true,
-                selectedIndex: activeTabIndex,
-                accentColor: theme.buttonBg,
-                mutedColor: changeOpacity(theme.centerChannelColor, 1),
-                badges,
-            });
-        } else {
-            RNUtils.updateDuoSideTabBar(hidden);
+            return () => {
+                RNUtils.updateDuoSideTabBar(hiddenUpdate);
+            };
         }
 
-        return () => {
-            RNUtils.updateDuoSideTabBar(hidden);
-        };
+        RNUtils.updateDuoSideTabBar(hiddenUpdate);
+        return undefined;
+    }, [hiddenUpdate, usesNativeSideBar]);
+
+    useEffect(() => {
+        if (!usesNativeSideBar) {
+            return;
+        }
+
+        const badges = tabs.map((_, index) => (index === 0 ? homeBadge : 0));
+        RNUtils.updateDuoSideTabBar({
+            visible: true,
+            selectedIndex: activeTabIndex,
+            accentColor: theme.buttonBg,
+            mutedColor: changeOpacity(theme.centerChannelColor, 1),
+            badges,
+        });
     }, [activeTabIndex, homeBadge, tabs, theme.buttonBg, theme.centerChannelColor, usesNativeSideBar]);
 
     useEffect(() => {
