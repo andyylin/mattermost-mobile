@@ -436,7 +436,7 @@ describe('navigation_header', () => {
 
             expect(element).toBeDefined();
             expect((element.type as any).name).toBe('DuoCornerControlInset');
-            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
+            const buttonElement = (element.props as unknown as {children: React.ReactElement<NavigationButtonProps>}).children;
             expect((buttonElement.type as any).name).toBe('NavigationButton');
             expect(buttonElement.props.onPress).toBe(onClose);
             expect(buttonElement.props.iconName).toBe('close');
@@ -469,7 +469,7 @@ describe('navigation_header', () => {
             const HeaderLeftComponent = result.headerLeft as () => React.ReactElement<NavigationButtonProps>;
             // eslint-disable-next-line new-cap
             const element = HeaderLeftComponent();
-            const buttonElement = element.props.children as React.ReactElement<NavigationButtonProps>;
+            const buttonElement = (element.props as unknown as {children: React.ReactElement<NavigationButtonProps>}).children;
 
             expect(buttonElement.props.testID).toBeUndefined();
         });

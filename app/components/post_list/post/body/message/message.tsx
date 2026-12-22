@@ -1,15 +1,16 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, useState} from 'react';
+import React, {useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import {type LayoutChangeEvent, ScrollView, useWindowDimensions, View} from 'react-native';
+import {ScrollView, useWindowDimensions, View} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import Markdown from '@components/markdown';
 import {isChannelMentions} from '@components/markdown/channel_mention/channel_mention';
 import {Screens} from '@constants';
 import {usePostConfig} from '@context/post_config';
+import {usePostMessageShowMore} from '@hooks/post_message_show_more';
 import {useShowMoreAnimatedStyle} from '@hooks/show_more';
 import {getPostTranslatedMessage, getPostTranslation, isFromBot, isFromPlugin, isFromWebhook, isPostEphemeral} from '@utils/post';
 import {makeStyleSheetFromTheme} from '@utils/theme';
@@ -74,10 +75,9 @@ const Message = ({
     theme,
     isChannelAutotranslated,
 }: MessageProps) => {
-    const [open, setOpen] = useState(false);
-    const [height, setHeight] = useState<number|undefined>();
     const dimensions = useWindowDimensions();
     const maxHeight = Math.round((dimensions.height * 0.5) + SHOW_MORE_HEIGHT);
+    const {height, onLayout, open, toggleOpen} = usePostMessageShowMore(post.id, maxHeight);
     const animatedStyle = useShowMoreAnimatedStyle(height, maxHeight, open);
     const style = getStyleSheet(theme);
     const postConfig = usePostConfig();
@@ -92,14 +92,6 @@ const Message = ({
         }
         return EMPTY_HIGHLIGHT_KEYS;
     }, [currentUser, postConfig.isHighlightWithoutNotificationLicensed]);
-
-    const onLayout = useCallback((event: LayoutChangeEvent) => {
-        const h = event.nativeEvent.layout.height;
-        if (h > maxHeight) {
-            setHeight(event.nativeEvent.layout.height);
-        }
-    }, [maxHeight]);
-    const onPress = () => setOpen(!open);
 
     const channelMentions = useMemo(() => {
         return isChannelMentions(post.props?.channel_mentions) ? post.props.channel_mentions : EMPTY_CHANNEL_MENTIONS;
@@ -162,7 +154,7 @@ const Message = ({
                 highlight={highlight}
                 theme={theme}
                 showMore={!open}
-                onPress={onPress}
+                onPress={toggleOpen}
             />
             }
         </>
