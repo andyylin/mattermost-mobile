@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, resolveDuoLayoutMode, resolveTabBarPose, TabBarPose} from './duo_layout';
+import {DuoLayoutMode, resolveDuoLayoutMode, resolveTabBarPose, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -107,5 +107,37 @@ describe('resolveTabBarPose', () => {
             height: 874,
             hasDivisionCapability: true,
         }))).toBe(TabBarPose.Bottom);
+    });
+});
+
+describe('usesDuoSystemTabBar', () => {
+    it('should use the native bar on portrait fold stack', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+            verticalBarEdge: 'unspecified',
+        }))).toBe(true);
+    });
+
+    it('should not use the native bar on a single-column cover display', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+        }))).toBe(false);
+    });
+
+    it('should use the native bar when the system places the dock on the side', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+        }))).toBe(true);
     });
 });

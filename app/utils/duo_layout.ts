@@ -44,7 +44,6 @@ export function normalizeDuoLayoutState(state?: DuoLayoutState | null): DuoLayou
     };
 }
 
-
 function normalizeVerticalBarEdge(edge?: DuoVerticalBarEdge): DuoVerticalBarEdge | undefined {
     if (edge === 'leading' || edge === 'trailing' || edge === 'unspecified') {
         return edge;
@@ -100,6 +99,14 @@ export function resolveTabBarPose(state: DuoLayoutState): TabBarPose {
         return TabBarPose.Side;
     }
     return TabBarPose.Bottom;
+}
+
+/** iPhone Duo poses that use UITabBarController (side or bottom Liquid Glass). */
+export function usesDuoSystemTabBar(state: DuoLayoutState): boolean {
+    if (resolveTabBarPose(state) === TabBarPose.Side) {
+        return true;
+    }
+    return resolveDuoLayoutMode(state) === DuoLayoutMode.PortraitFoldStack;
 }
 
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {

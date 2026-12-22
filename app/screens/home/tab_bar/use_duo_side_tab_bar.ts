@@ -5,8 +5,8 @@ import RNUtils, {type DuoSideTabBarUpdate} from '@mattermost/rnutils';
 import {useEffect, useMemo} from 'react';
 import {DeviceEventEmitter, Platform} from 'react-native';
 
-import {useTabBarPose} from '@hooks/duo_layout';
-import {TabBarPose} from '@utils/duo_layout';
+import {useDuoLayoutState} from '@hooks/duo_layout';
+import {usesDuoSystemTabBar} from '@utils/duo_layout';
 import {changeOpacity} from '@utils/theme';
 
 import {pressTabAtIndex} from './tab_navigation';
@@ -30,14 +30,14 @@ function hiddenDockUpdate(theme: Theme): DuoSideTabBarUpdate {
 }
 
 export function useDuoSideTabBar({state, navigation, tabs, theme}: Params) {
-    const pose = useTabBarPose();
-    const usesNativeSideBar = Platform.OS === 'ios' && pose === TabBarPose.Side;
+    const duoLayout = useDuoLayoutState();
+    const usesNativeSideBar = Platform.OS === 'ios' && usesDuoSystemTabBar(duoLayout);
     const activeTabIndex = Math.max(0, tabs.findIndex((route) => route.key === state.routes[state.index]?.key));
     const homeBadge = useHomeTabBadge(activeTabIndex === 0);
 
     const hiddenUpdate = useMemo(() => hiddenDockUpdate(theme), [theme]);
 
-    // Hide the dock only when leaving the side pose (or unmounting), not when the selected tab or badge changes.
+    // Hide the dock only when leaving every system-bar pose (or unmounting), not on tab or badge changes.
     useEffect(() => {
         if (usesNativeSideBar) {
             return () => {
