@@ -5,6 +5,7 @@ import {useNavigation, useRouter} from 'expo-router';
 import React, {useEffect, useLayoutEffect} from 'react';
 import {Platform, View} from 'react-native';
 
+import DuoCornerControlInset from '@components/duo_corner_control_inset';
 import NavigationButton from '@components/navigation_button';
 import Header from '@components/navigation_header/header';
 import {useTheme} from '@context/theme';
@@ -116,13 +117,15 @@ export function getLoginModalHeaderOptions(theme: Theme, onClose?: () => void, t
         headerTransparent: true,
         headerTitle: '',
         headerLeft: onClose ? () => (
-            <NavigationButton
-                onPress={onClose}
-                iconName='close'
-                iconSize={24}
-                color={theme.centerChannelColor}
-                testID={testID}
-            />
+            <DuoCornerControlInset side='leading'>
+                <NavigationButton
+                    onPress={onClose}
+                    iconName='close'
+                    iconSize={24}
+                    color={theme.centerChannelColor}
+                    testID={testID}
+                />
+            </DuoCornerControlInset>
         ) : undefined,
         contentStyle: {backgroundColor: theme.centerChannelBg},
         headerStyle: {
@@ -168,14 +171,16 @@ export function getModalHeaderOptions(theme: Theme, onClose: () => void, testID?
         },
         headerTintColor: theme.sidebarHeaderTextColor,
         headerLeft: () => (
-            <View style={{marginRight: Platform.select({android: 20})}}>
-                <NavigationButton
-                    onPress={onClose}
-                    iconName='close'
-                    iconSize={24}
-                    testID={testID}
-                />
-            </View>
+            <DuoCornerControlInset side='leading'>
+                <View style={{marginRight: Platform.select({android: 20})}}>
+                    <NavigationButton
+                        onPress={onClose}
+                        iconName='close'
+                        iconSize={24}
+                        testID={testID}
+                    />
+                </View>
+            </DuoCornerControlInset>
         ),
     };
 }

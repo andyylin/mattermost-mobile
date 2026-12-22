@@ -51,6 +51,8 @@ export type DuoDivisionRegion = Readonly<{
   isActive: boolean;
 }>
 
+export type DuoOcclusionRegion = DuoDivisionRegion;
+
 export type DuoSafeAreaInsets = Readonly<{
   top: Double;
   left: Double;
@@ -68,6 +70,7 @@ export type DuoLayoutState = Readonly<{
   hasDivisionCapability: boolean;
   division?: DuoDivisionRegion | null;
   safeAreaInsets?: DuoSafeAreaInsets | null;
+  occlusionRegions?: readonly DuoOcclusionRegion[] | null;
   verticalBarEdge?: DuoVerticalBarEdge;
 }>
 

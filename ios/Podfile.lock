@@ -4496,7 +4496,7 @@ SPEC CHECKSUMS:
   fmt: 530618a01105dae0fa3a2f27c81ae11fa8f67eac
   Gekidou: 7eca70f988ef819f15383aeeb2b913f18650c58d
   glog: 5683914934d5b6e4240e497e0f4a3b42d1854183
-  hermes-engine: 50c595e878698babe73981e630c6eb0b8f632f0f
+  hermes-engine: 625253f44bd073d9c2cc8ae6f58d1231dca6aa2f
   KituraContracts: e845e60dc8627ad0a76fa55ef20a45451d8f830b
   libwebp: 02b23773aedb6ff1fd38cec7a77b81414c6842a8
   livekit-react-native: fdecaea86ea91c7943c56ada4ab4bf9f22ee6ff3
@@ -4626,4 +4626,4 @@ SPEC CHECKSUMS:
 
 PODFILE CHECKSUM: 5c15776009fcc74c080ae18d1707610401f0bdba
 
-COCOAPODS: 1.16.1
+COCOAPODS: 1.17.0

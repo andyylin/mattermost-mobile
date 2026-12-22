@@ -8,6 +8,7 @@ import CompassIcon from '@components/compass_icon';
 import NavigationButton, {type NavigationButtonProps} from '@components/navigation_button';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import ViewConstants from '@constants/view';
+import {useDuoNavigationHeaderCornerControlTop} from '@hooks/duo_corner_inset';
 import {useNavigationHeaderPaddingTop} from '@hooks/header';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
@@ -46,6 +47,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         backgroundColor: theme.sidebarBg,
         flexDirection: 'row',
         justifyContent: 'flex-start',
+        overflow: 'visible',
         paddingHorizontal: 16,
         zIndex: 10,
     },
@@ -149,6 +151,8 @@ const Header = ({
 }: Props) => {
     const styles = getStyleSheet(theme);
     const headerPaddingTop = useNavigationHeaderPaddingTop();
+    const leadingCornerControlTop = useDuoNavigationHeaderCornerControlTop('leading');
+    const trailingCornerControlTop = useDuoNavigationHeaderCornerControlTop('trailing');
 
     const opacity = useAnimatedStyle(() => {
         if (!isLargeTitle) {
@@ -188,10 +192,58 @@ const Header = ({
         };
     }, [leftComponent, showBackButton, rightButtons, rightComponent]);
 
+    const leftContainerStyle = useMemo(() => {
+        if (leadingCornerControlTop <= 0) {
+            return styles.leftContainer;
+        }
+        return [
+            styles.leftContainer,
+            Platform.OS === 'ios' ? {
+                bottom: undefined,
+                top: leadingCornerControlTop,
+                backgroundColor: theme.sidebarBg,
+                paddingBottom: 4,
+                paddingLeft: 12,
+                paddingRight: 8,
+                zIndex: 20,
+            } : {
+                backgroundColor: theme.sidebarBg,
+                marginTop: leadingCornerControlTop,
+                paddingBottom: 4,
+                paddingHorizontal: 8,
+                zIndex: 20,
+            },
+        ];
+    }, [leadingCornerControlTop, styles.leftContainer, theme.sidebarBg]);
+
+    const rightContainerStyle = useMemo(() => {
+        if (trailingCornerControlTop <= 0) {
+            return styles.rightContainer;
+        }
+        return [
+            styles.rightContainer,
+            Platform.OS === 'ios' ? {
+                bottom: undefined,
+                top: trailingCornerControlTop,
+                backgroundColor: theme.sidebarBg,
+                paddingBottom: 4,
+                paddingLeft: 8,
+                paddingRight: 12,
+                zIndex: 20,
+            } : {
+                backgroundColor: theme.sidebarBg,
+                marginTop: trailingCornerControlTop,
+                paddingBottom: 4,
+                paddingHorizontal: 8,
+                zIndex: 20,
+            },
+        ];
+    }, [trailingCornerControlTop, styles.rightContainer, theme.sidebarBg]);
+
     return (
         <Animated.View style={containerStyle}>
             {showBackButton &&
-            <Animated.View style={styles.leftContainer}>
+            <Animated.View style={leftContainerStyle}>
                 <TouchableWithFeedback
                     borderlessRipple={true}
                     onPress={onBackPress}
@@ -259,7 +311,7 @@ const Header = ({
                 </Pressable>
                 }
             </Animated.View>
-            <Animated.View style={styles.rightContainer}>
+            <Animated.View style={rightContainerStyle}>
                 {rightComponent}
                 {Boolean(rightButtons?.length) &&
                 rightButtons?.map((r) => (

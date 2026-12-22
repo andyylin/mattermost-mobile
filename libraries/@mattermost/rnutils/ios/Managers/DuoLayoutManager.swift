@@ -59,6 +59,9 @@ import UIKit
 
         if #available(iOS 27.1, *) {
             payload.merge(divisionPayload(from: rootView)) { _, new in new }
+            payload["occlusionRegions"] = occlusionRegionsPayload(from: rootView)
+        } else {
+            payload["occlusionRegions"] = []
         }
 
         return payload
@@ -89,6 +92,22 @@ import UIKit
         ]
     }
 
+    @available(iOS 27.1, *)
+    private static func occlusionRegionsPayload(from view: UIView) -> [[String: Any]] {
+        view.reservedRegions(kind: .occlusion)
+            .filter { $0.isActive }
+            .map { region in
+                let frame = region.frame
+                return [
+                    "x": frame.minX,
+                    "y": frame.minY,
+                    "width": frame.width,
+                    "height": frame.height,
+                    "isActive": region.isActive,
+                ]
+            }
+    }
+
     private static func emptyPayload() -> [String: Any] {
         return [
             "width": 0.0,
@@ -98,6 +117,7 @@ import UIKit
             "hasDivisionCapability": false,
             "division": NSNull(),
             "safeAreaInsets": NSNull(),
+            "occlusionRegions": [] as [[String: Any]],
         ]
     }
 }

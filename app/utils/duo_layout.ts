@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
+import {type DuoDivisionRegion, type DuoLayoutState, type DuoOcclusionRegion, type DuoSafeAreaInsets, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
 
 import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, DUO_INNER_PORTRAIT_STATUS_CLEARANCE, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 
@@ -21,6 +21,11 @@ export const TabBarPose = {
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare -- TypeScript supports same-name type/value pairs as enum alternative
 export type TabBarPose = typeof TabBarPose[keyof typeof TabBarPose];
+
+export type DuoHorizontalSide = 'leading' | 'trailing';
+
+/** Categories list sidebar padding below the home split status spacer. */
+export const DUO_HOME_CHANNEL_LIST_PADDING_TOP = 10;
 
 const DEFAULT_STATE: DuoLayoutState = {
     width: 0,
@@ -42,8 +47,35 @@ export function normalizeDuoLayoutState(state?: DuoLayoutState | null): DuoLayou
         verticalSizeClass: (state.verticalSizeClass ?? 'unspecified') as DuoSizeClass,
         hasDivisionCapability: Boolean(state.hasDivisionCapability),
         division: normalizeDivision(state.division),
+        safeAreaInsets: normalizeSafeAreaInsets(state.safeAreaInsets),
+        occlusionRegions: normalizeOcclusionRegions(state.occlusionRegions),
         verticalBarEdge: normalizeVerticalBarEdge(state.verticalBarEdge),
     };
+}
+
+function normalizeSafeAreaInsets(insets?: DuoSafeAreaInsets | null): DuoSafeAreaInsets | null {
+    if (!insets) {
+        return null;
+    }
+    return {
+        top: insets.top ?? 0,
+        left: insets.left ?? 0,
+        bottom: insets.bottom ?? 0,
+        right: insets.right ?? 0,
+    };
+}
+
+function normalizeOcclusionRegions(regions?: readonly DuoOcclusionRegion[] | null): DuoOcclusionRegion[] {
+    if (!regions?.length) {
+        return [];
+    }
+    return regions.map((region) => ({
+        x: region.x ?? 0,
+        y: region.y ?? 0,
+        width: region.width ?? 0,
+        height: region.height ?? 0,
+        isActive: Boolean(region.isActive),
+    }));
 }
 
 function normalizeVerticalBarEdge(edge?: DuoVerticalBarEdge): DuoVerticalBarEdge | undefined {
@@ -128,6 +160,99 @@ export function resolveHomeSplitTopSpacerHeight(safeAreaTop: number, state: DuoL
         return DUO_INNER_PORTRAIT_STATUS_CLEARANCE;
     }
     return safeAreaTop;
+}
+
+export function resolveDuoHomeChannelListHeaderContentTop(safeAreaTop: number, state: DuoLayoutState): number {
+    return resolveHomeSplitTopSpacerHeight(safeAreaTop, state) + DUO_HOME_CHANNEL_LIST_PADDING_TOP;
+}
+
+/**
+ * Lower edge of the system-obstructed band at a screen corner (status bar, camera occlusions).
+ * Uses native safe-area and UIView occlusion regions when present.
+ */
+export function resolveObstructedDepthFromTop(state: DuoLayoutState, side: DuoHorizontalSide): number {
+    const width = state.width;
+    const safeTop = state.safeAreaInsets?.top ?? 0;
+    if (width <= 0) {
+        return safeTop;
+    }
+
+    const midpoint = width / 2;
+    let depth = safeTop;
+    for (const region of state.occlusionRegions ?? []) {
+        if (!region.isActive) {
+            continue;
+        }
+        const centerX = region.x + (region.width / 2);
+        const onSide = side === 'trailing' ? centerX >= midpoint : centerX < midpoint;
+        if (!onSide) {
+            continue;
+        }
+        const bottom = region.y + region.height;
+        if (bottom > depth) {
+            depth = bottom;
+        }
+    }
+
+    return depth;
+}
+
+/** Typical height of circular header icon buttons and the thread follow pill. */
+export const DUO_CORNER_HEADER_CONTROL_HEIGHT = 28;
+
+/** Gap below the obstructed region before a corner control's top edge. */
+export const DUO_CORNER_CONTROL_CLEARANCE_GAP = 4;
+
+/**
+ * Extra downward shift for a corner control.
+ * Pass `contentTop` when the control's top edge is anchored from the layout top.
+ * Pass `contentBottom` when the control is bottom-aligned in a fixed-height header row.
+ */
+export function resolveDuoCornerControlInsetTop(
+    state: DuoLayoutState,
+    side: DuoHorizontalSide,
+    contentTop: number,
+    contentBottom?: number,
+): number {
+    if (!isDuoInnerPortraitLayout(state)) {
+        return 0;
+    }
+
+    const obstructionBottom = resolveObstructedDepthFromTop(state, side);
+    if (contentBottom !== undefined) {
+        return Math.max(0, obstructionBottom - contentBottom);
+    }
+    const layoutTop = Math.max(contentTop, DUO_INNER_PORTRAIT_STATUS_CLEARANCE);
+    return Math.max(0, obstructionBottom - layoutTop);
+}
+
+/** Top edge for a corner control in a short navigation header (titles stay on the clock row). */
+export function resolveDuoNavigationHeaderCornerControlTop(
+    state: DuoLayoutState,
+    side: DuoHorizontalSide,
+): number {
+    if (!isDuoInnerPortraitLayout(state)) {
+        return 0;
+    }
+
+    const obstructionBottom = resolveObstructedDepthFromTop(state, side);
+    if (obstructionBottom <= 0) {
+        return 0;
+    }
+
+    return obstructionBottom + DUO_CORNER_CONTROL_CLEARANCE_GAP;
+}
+
+/** True when the navigation header corner control sits below the short title band. */
+export function duoNavigationHeaderCornerControlClearsObstruction(
+    state: DuoLayoutState,
+    side: DuoHorizontalSide,
+): boolean {
+    const controlTop = resolveDuoNavigationHeaderCornerControlTop(state, side);
+    if (controlTop <= 0) {
+        return true;
+    }
+    return controlTop >= resolveObstructedDepthFromTop(state, side);
 }
 
 export function resolveChannelListTabletWidth(isTablet: boolean, moreThanOneTeam: boolean, state: DuoLayoutState): number {

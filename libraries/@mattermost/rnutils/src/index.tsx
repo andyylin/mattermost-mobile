@@ -6,6 +6,7 @@ import type {
     Spec,
     DuoDivisionRegion,
     DuoLayoutState,
+    DuoOcclusionRegion,
     DuoSafeAreaInsets,
     DuoSideTabBarUpdate,
     DuoSizeClass,
@@ -41,6 +42,7 @@ export type WindowDimensions = WindowDimensionsChanged;
 export type {
     DuoLayoutState,
     DuoDivisionRegion,
+    DuoOcclusionRegion,
     DuoSafeAreaInsets,
     DuoSideTabBarUpdate,
     DuoSizeClass,

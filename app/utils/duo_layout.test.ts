@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, resolveChannelListTabletWidth, resolveDuoLayoutMode, resolveHomeSplitTopSpacerHeight, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -164,6 +164,63 @@ describe('resolveHomeSplitTopSpacerHeight', () => {
             hasDivisionCapability: true,
         });
         expect(resolveHomeSplitTopSpacerHeight(59, innerLandscape)).toBe(59);
+    });
+});
+
+describe('resolveDuoCornerControlInsetTop', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+    });
+
+    it('should not inset corner controls outside inner portrait', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+        });
+        expect(resolveDuoCornerControlInsetTop(innerLandscape, 'trailing', 0)).toBe(0);
+    });
+
+    it('should push trailing controls below the obstructed corner on inner portrait', () => {
+        expect(resolveDuoCornerControlInsetTop(openInnerPortrait, 'trailing', 0)).toBe(51);
+        expect(resolveDuoCornerControlInsetTop(openInnerPortrait, 'trailing', 18)).toBe(41);
+    });
+
+    it('should respect active occlusion regions on the matching side', () => {
+        const withCameraOcclusion = state({
+            ...openInnerPortrait,
+            occlusionRegions: [{
+                x: 580,
+                y: 12,
+                width: 72,
+                height: 36,
+                isActive: true,
+            }],
+        });
+        expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'trailing')).toBe(59);
+        expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'leading')).toBe(59);
+        expect(resolveDuoCornerControlInsetTop(withCameraOcclusion, 'trailing', 8)).toBe(51);
+    });
+});
+
+describe('resolveDuoNavigationHeaderCornerControlTop', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+    });
+
+    it('should place the control top edge below the obstructed region', () => {
+        expect(resolveDuoNavigationHeaderCornerControlTop(openInnerPortrait, 'trailing')).toBe(63);
+        expect(duoNavigationHeaderCornerControlClearsObstruction(openInnerPortrait, 'trailing')).toBe(true);
     });
 });
 

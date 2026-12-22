@@ -24,6 +24,7 @@ type Props = SearchProps & {
     onBackPress?: () => void;
     onTitlePress?: () => void;
     rightButtons?: NavigationButtonProps[];
+    rightComponent?: React.ReactNode;
     scrollValue?: SharedValue<number>;
     lockValue?: number;
     hideHeader?: () => void;
@@ -44,6 +45,7 @@ type Props = SearchProps & {
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
         backgroundColor: theme.sidebarBg,
+        overflow: 'visible',
         position: 'absolute',
         width: '100%',
         zIndex: 10,
@@ -57,6 +59,7 @@ const NavigationHeader = forwardRef<SearchRef, Props>(({
     onBackPress,
     onTitlePress,
     rightButtons,
+    rightComponent,
     scrollValue,
     lockValue,
     showBackButton,
@@ -106,6 +109,7 @@ const NavigationHeader = forwardRef<SearchRef, Props>(({
                 onBackPress={onBackPress}
                 onTitlePress={onTitlePress}
                 rightButtons={rightButtons}
+                rightComponent={rightComponent}
                 scrollValue={scrollValue}
                 showBackButton={showBackButton}
                 subtitle={subtitle}

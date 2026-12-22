@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect} from 'react';
+import React, {useCallback, useEffect, useMemo} from 'react';
 import {useIntl} from 'react-intl';
 import {type Insets, Pressable, type PressableStateCallbackType, type StyleProp, Text, View, type ViewStyle} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
@@ -15,6 +15,7 @@ import {SNACK_BAR_TYPE} from '@constants/snack_bar';
 import {HOME_PADDING} from '@constants/view';
 import {useServerDisplayName, useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useDuoHomeChannelListCornerInsetTop} from '@hooks/duo_corner_inset';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {bottomSheet} from '@screens/navigation';
 import {bottomSheetSnapPoint} from '@utils/helpers';
@@ -167,6 +168,10 @@ const ChannelListHeader = ({
         marginLeft: withTiming(marginLeft.value, {duration: 350}),
     }), []);
     const serverUrl = useServerUrl();
+    const trailingCornerInsetTop = useDuoHomeChannelListCornerInsetTop('trailing');
+    const headerActionsInsetStyle = useMemo(() => (
+        trailingCornerInsetTop > 0 ? {marginTop: trailingCornerInsetTop} : undefined
+    ), [trailingCornerInsetTop]);
     useEffect(() => {
         marginLeft.value = iconPad ? 50 : 0;
     }, [iconPad, marginLeft]);
@@ -309,7 +314,7 @@ const ChannelListHeader = ({
                         <LoadingUnreads/>
                     </View>
                 </View>
-                <View style={styles.headerActions}>
+                <View style={[styles.headerActions, headerActionsInsetStyle]}>
                     {ephemeralModeEnabled && (
                         <Pressable
                             onPress={onEphemeralModePress}
