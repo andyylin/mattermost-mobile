@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import RNUtils from '@mattermost/rnutils';
+import RNUtils, {type DuoLayoutState} from '@mattermost/rnutils';
 import {renderHook} from '@testing-library/react-native';
 import {Platform} from 'react-native';
 
@@ -10,7 +10,6 @@ import {TabBarPose, resolveTabBarPose, usesDuoSystemTabBar} from '@utils/duo_lay
 
 import {useDuoSideTabBar} from './use_duo_side_tab_bar';
 
-import type {DuoLayoutState} from '@mattermost/rnutils';
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 
 type HookProps = Parameters<typeof useDuoSideTabBar>[0];
