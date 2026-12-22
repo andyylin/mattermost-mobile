@@ -20,11 +20,11 @@ import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import useDidUpdate from '@hooks/did_update';
-import {useIsTablet} from '@hooks/device';
-import {useMasterDetailLayout} from '@hooks/duo_layout';
+import {useDuoLayoutState, useMasterDetailLayout} from '@hooks/duo_layout';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
 import {navigateToScreen} from '@screens/navigation';
 import {NavigationStore, useCurrentScreen} from '@store/navigation_store';
+import {resolveHomeSplitTopSpacerHeight} from '@utils/duo_layout';
 import {isMainActivity} from '@utils/helpers';
 import {tryRunAppReview} from '@utils/reviews';
 import {addSentryContext} from '@utils/sentry';
@@ -76,7 +76,7 @@ const ChannelListScreen = (props: ChannelProps) => {
     const managedConfig = useManagedConfig<ManagedConfig>();
     const intl = useIntl();
 
-    const isTablet = useIsTablet();
+    const duoLayout = useDuoLayoutState();
     const masterDetail = useMasterDetailLayout();
     const route = useRoute();
     const isFocused = useIsFocused();
@@ -135,9 +135,11 @@ const ChannelListScreen = (props: ChannelProps) => {
         };
     }, [isFocused, isTabScreen, params]);
 
+    const topSpacerHeight = resolveHomeSplitTopSpacerHeight(insets.top, duoLayout);
+
     const top = useAnimatedStyle(() => {
-        return {height: insets.top, backgroundColor: theme.sidebarBg};
-    }, [theme, insets.top]);
+        return {height: topSpacerHeight, backgroundColor: theme.sidebarBg};
+    }, [theme, topSpacerHeight]);
 
     useEffect(() => {
         if (props.currentTeamId) {

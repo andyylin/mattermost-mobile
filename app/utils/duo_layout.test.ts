@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, resolveChannelListTabletWidth, resolveDuoLayoutMode, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, resolveChannelListTabletWidth, resolveDuoLayoutMode, resolveHomeSplitTopSpacerHeight, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -120,7 +120,7 @@ describe('resolveTabletSidebarBaseWidth', () => {
         });
         expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
         expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
-        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(280);
+        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(187);
         expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
     });
 
@@ -145,6 +145,28 @@ describe('resolveTabletSidebarBaseWidth', () => {
     });
 });
 
+describe('resolveHomeSplitTopSpacerHeight', () => {
+    it('should use a short clearance on open inner portrait instead of the full top inset', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveHomeSplitTopSpacerHeight(59, openInnerPortrait)).toBe(8);
+    });
+
+    it('should keep the safe-area top inset on duo inner landscape', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveHomeSplitTopSpacerHeight(59, innerLandscape)).toBe(59);
+    });
+});
+
 describe('resolveChannelListTabletWidth', () => {
     it('should keep full inner portrait width for the names column regardless of team count', () => {
         const openInnerPortrait = state({
@@ -153,8 +175,8 @@ describe('resolveChannelListTabletWidth', () => {
             horizontalSizeClass: 'regular',
             hasDivisionCapability: true,
         });
-        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(280);
-        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(280);
+        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(187);
+        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(187);
     });
 
     it('should subtract the team sidebar on landscape and iPad when multiple teams are shown', () => {

@@ -3,7 +3,7 @@
 
 import {type DuoDivisionRegion, type DuoLayoutState, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
 
-import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
+import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, DUO_INNER_PORTRAIT_STATUS_CLEARANCE, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 
 export const DuoLayoutMode = {
     SingleColumn: 'singleColumn',
@@ -121,6 +121,13 @@ export function resolveTabletSidebarBaseWidth(isTablet: boolean, state: DuoLayou
         return DUO_INNER_PORTRAIT_SIDEBAR_WIDTH;
     }
     return TABLET_SIDEBAR_WIDTH;
+}
+
+export function resolveHomeSplitTopSpacerHeight(safeAreaTop: number, state: DuoLayoutState): number {
+    if (isDuoInnerPortraitLayout(state)) {
+        return DUO_INNER_PORTRAIT_STATUS_CLEARANCE;
+    }
+    return safeAreaTop;
 }
 
 export function resolveChannelListTabletWidth(isTablet: boolean, moreThanOneTeam: boolean, state: DuoLayoutState): number {
