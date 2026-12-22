@@ -84,7 +84,7 @@ export function resolveDuoLayoutMode(state: DuoLayoutState): DuoLayoutMode {
         return DuoLayoutMode.SideBySide;
     }
 
-    if (hasDivisionCapability && horizontalSizeClass === 'regular' && landscape) {
+    if (hasDivisionCapability && horizontalSizeClass === 'regular') {
         return DuoLayoutMode.SideBySide;
     }
 

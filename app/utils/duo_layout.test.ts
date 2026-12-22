@@ -56,6 +56,16 @@ describe('resolveDuoLayoutMode', () => {
         }));
         expect(mode).toBe(DuoLayoutMode.PortraitFoldStack);
     });
+
+    it('should use side-by-side on open inner portrait with division capability', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
 });
 
 describe('resolveTabBarPose', () => {
