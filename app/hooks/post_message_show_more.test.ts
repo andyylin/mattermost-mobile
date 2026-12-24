@@ -27,7 +27,7 @@ describe('resolveMeasuredMessageHeight', () => {
     });
 });
 
-describe('usePostMessageShowMore', () => {
+describe('show-more', () => {
     const postId = 'post-show-more-test';
 
     beforeEach(() => {

@@ -8,6 +8,7 @@ import {useOmitsSplitDetailTopInset} from '@hooks/header';
 import {
     type DuoHorizontalSide,
     resolveDuoCornerControlInsetTop,
+    resolveDuoHeaderTrailingInset,
     resolveDuoHomeChannelListHeaderContentTop,
     resolveDuoNavigationHeaderCornerControlTop,
 } from '@utils/duo_layout';
@@ -25,6 +26,12 @@ export function useDuoNavigationHeaderCornerControlTop(side: DuoHorizontalSide):
         return 0;
     }
     return resolveDuoNavigationHeaderCornerControlTop(state, side);
+}
+
+/** Trailing inset so outer-portrait header controls clear the clock, status icons, and camera. */
+export function useDuoHeaderTrailingInset(): number {
+    const state = useDuoLayoutState();
+    return resolveDuoHeaderTrailingInset(state);
 }
 
 export function useDuoHomeChannelListCornerInsetTop(side: DuoHorizontalSide): number {

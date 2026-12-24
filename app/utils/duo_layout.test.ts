@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, isDuoOuterCompactWindow, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -15,7 +15,16 @@ function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' |
     };
 }
 
-describe('duoLayoutStatesEqual', () => {
+describe('isDuoOuterCompactWindow', () => {
+    it('should treat the outer portrait cover as compact and the inner portrait as wide', () => {
+        expect(isDuoOuterCompactWindow(466, 678)).toBe(true);
+        expect(isDuoOuterCompactWindow(402, 874)).toBe(true);
+        expect(isDuoOuterCompactWindow(669, 951)).toBe(false);
+        expect(isDuoOuterCompactWindow(956, 640)).toBe(false);
+    });
+});
+
+describe('duo layout equality', () => {
     it('should treat sub-point dimension noise as the same pose', () => {
         const base = state({
             width: 669,
@@ -258,6 +267,46 @@ describe('resolveDuoNavigationHeaderCornerControlTop', () => {
         expect(usesDuoInnerPortraitCornerInsets(sideDockPortrait)).toBe(false);
         expect(resolveDuoNavigationHeaderCornerControlTop(sideDockPortrait, 'trailing')).toBe(0);
         expect(resolveDuoCornerControlInsetTop(sideDockPortrait, 'trailing', 18)).toBe(0);
+    });
+});
+
+describe('resolveDuoHeaderTrailingInset', () => {
+    it('should inset trailing header controls on the outer portrait side dock', () => {
+        const outerPortrait = state({
+            width: 466,
+            height: 678,
+            horizontalSizeClass: 'compact',
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 34, right: 84},
+            occlusionRegions: [{
+                x: 382,
+                y: 0,
+                width: 84,
+                height: 174,
+                isActive: true,
+            }],
+        });
+        expect(resolveDuoHeaderTrailingInset(outerPortrait)).toBe(84);
+    });
+
+    it('should keep the existing trailing inset on inner portrait and landscape', () => {
+        const innerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            safeAreaInsets: {top: 82, left: 0, bottom: 34, right: 0},
+        });
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 21, right: 59},
+        });
+        expect(resolveDuoHeaderTrailingInset(innerPortrait)).toBe(0);
+        expect(resolveDuoHeaderTrailingInset(landscape)).toBe(0);
     });
 });
 

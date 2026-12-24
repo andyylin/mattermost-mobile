@@ -15,6 +15,7 @@ jest.mock('@hooks/header', () => ({
 
 jest.mock('@hooks/duo_corner_inset', () => ({
     useDuoNavigationHeaderCornerControlTop: jest.fn(() => 0),
+    useDuoHeaderTrailingInset: jest.fn(() => 0),
 }));
 
 import type {NavigationButtonProps} from '@components/navigation_button';

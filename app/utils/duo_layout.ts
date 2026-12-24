@@ -140,6 +140,11 @@ export function usesDuoInnerPortraitCornerInsets(state: DuoLayoutState): boolean
     return isDuoInnerPortraitLayout(state) && resolveTabBarPose(state) === TabBarPose.Bottom;
 }
 
+/** Outer cover display in portrait. Inner portrait is wider than this. */
+export function isDuoOuterCompactWindow(width: number, height: number): boolean {
+    return width > 0 && height > width && width < 600;
+}
+
 /** iPhone Duo poses that use UITabBarController (side or bottom Liquid Glass). */
 export function isDuoInnerPortraitLayout(state: DuoLayoutState): boolean {
     const {width, height} = state;
@@ -258,6 +263,35 @@ export function duoNavigationHeaderCornerControlClearsObstruction(
         return true;
     }
     return controlTop >= resolveObstructedDepthFromTop(state, side);
+}
+
+/**
+ * Trailing inset for header controls on the outer portrait screen.
+ * The side dock leaves the clock, status icons, and front camera on the trailing edge,
+ * and a top-trailing control otherwise sits under that band.
+ * Landscape and the inner portrait keep their existing header insets.
+ */
+export function resolveDuoHeaderTrailingInset(state: DuoLayoutState): number {
+    if (resolveTabBarPose(state) !== TabBarPose.Side) {
+        return 0;
+    }
+    if (state.width <= 0 || state.width >= state.height) {
+        return 0;
+    }
+
+    let inset = state.safeAreaInsets?.right ?? 0;
+    const midpoint = state.width / 2;
+    for (const region of state.occlusionRegions ?? []) {
+        if (!region.isActive) {
+            continue;
+        }
+        const centerX = region.x + (region.width / 2);
+        if (centerX < midpoint) {
+            continue;
+        }
+        inset = Math.max(inset, state.width - region.x);
+    }
+    return Math.max(0, inset);
 }
 
 export function resolveChannelListTabletWidth(isTablet: boolean, moreThanOneTeam: boolean, state: DuoLayoutState): number {

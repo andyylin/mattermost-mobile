@@ -1,9 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {useWindowDimensions} from 'react-native';
+
 import {useDuoLayoutContext} from '@context/duo_layout';
 import {useIsTablet} from '@hooks/device';
-import {DuoLayoutMode, getActiveDivisionBoundaryY, isDuoInnerPortraitLayout, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
+import {DuoLayoutMode, getActiveDivisionBoundaryY, isDuoInnerPortraitLayout, isDuoOuterCompactWindow, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
 
 export function useDuoLayoutState() {
     return useDuoLayoutContext().state;
@@ -22,11 +24,25 @@ export function useTabBarPose(): TabBarPose {
 export function useMasterDetailLayout() {
     const isTablet = useIsTablet();
     const mode = useDuoLayoutMode();
-    return isTablet || mode === DuoLayoutMode.SideBySide;
+    const {width, height} = useWindowDimensions();
+    if (isTablet) {
+        return true;
+    }
+
+    // A stale inner payload can still say side-by-side after the outer display
+    // is active. The cover window stays a single column.
+    if (isDuoOuterCompactWindow(width, height)) {
+        return false;
+    }
+    return mode === DuoLayoutMode.SideBySide;
 }
 
 export function useDuoPortraitFoldStack() {
     const mode = useDuoLayoutMode();
+    const {width, height} = useWindowDimensions();
+    if (isDuoOuterCompactWindow(width, height)) {
+        return false;
+    }
     return mode === DuoLayoutMode.PortraitFoldStack;
 }
 

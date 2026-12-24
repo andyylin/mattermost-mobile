@@ -3,7 +3,7 @@
 
 import RNUtils, {type DuoLayoutState} from '@mattermost/rnutils';
 import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
-import {NativeEventEmitter, Platform} from 'react-native';
+import {Dimensions, NativeEventEmitter, Platform} from 'react-native';
 
 import {duoLayoutStatesEqual, normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
 
@@ -31,16 +31,33 @@ const DuoLayoutProvider = ({children}: Props) => {
     const [state, setState] = useState(cachedState);
 
     useEffect(() => {
-        const listener = utilsEmitter.addListener('DuoLayoutChanged', (payload: DuoLayoutState) => {
+        const applyLayout = (payload: DuoLayoutState) => {
             const normalized = normalizeDuoLayoutState(payload);
-            if (duoLayoutStatesEqual(cachedState, normalized)) {
+
+            // Compare against this provider's rendered state. A module cache can
+            // already hold the new pose after another subscriber ran, and treating
+            // that cache as current would leave the screen on the previous layout.
+            setState((current) => {
+                if (duoLayoutStatesEqual(current, normalized)) {
+                    return current;
+                }
+                cachedState = normalized;
+                return normalized;
+            });
+        };
+
+        const listener = utilsEmitter.addListener('DuoLayoutChanged', applyLayout);
+        const dimensions = Dimensions.addEventListener('change', () => {
+            if (Platform.OS !== 'ios') {
                 return;
             }
-            cachedState = normalized;
-            setState(normalized);
+            applyLayout(RNUtils.getDuoLayoutState());
         });
 
-        return () => listener.remove();
+        return () => {
+            listener.remove();
+            dimensions.remove();
+        };
     }, []);
 
     const value = useMemo(() => ({

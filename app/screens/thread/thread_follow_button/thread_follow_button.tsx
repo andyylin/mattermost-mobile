@@ -32,9 +32,6 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => {
                 android: {
                     marginRight: 12,
                 },
-                ios: {
-                    right: -4,
-                },
             }),
         },
         containerActive: {

@@ -3,6 +3,7 @@
 
 /* eslint-disable max-lines */
 
+import RNUtils from '@mattermost/rnutils';
 import {DeviceEventEmitter} from 'react-native';
 
 import {ActionType, Events, Navigation} from '@constants';
@@ -12,7 +13,8 @@ import {getMyChannel} from '@queries/servers/channel';
 import {getPostById, queryPostsInChannel} from '@queries/servers/post';
 import {getCommonSystemValues, getTeamHistory} from '@queries/servers/system';
 import {getTeamChannelHistory} from '@queries/servers/team';
-import {navigateToRoot, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
+import {dismissAllRoutesAndPopToScreen, navigateToRoot, navigateToScreen} from '@screens/navigation';
+import {NavigationStore} from '@store/navigation_store';
 import TestHelper from '@test/test_helper';
 
 import {
@@ -40,21 +42,32 @@ import type ServerDataOperator from '@database/operator/server_data_operator';
 import type {Database} from '@nozbe/watermelondb';
 
 let mockIsTablet: jest.Mock;
+let mockVisibleScreen = 'channel_list';
 const now = new Date('2020-01-01').getTime();
 
 jest.mock('@screens/navigation', () => {
     const original = jest.requireActual('@screens/navigation');
     return {
         ...original,
-        dismissAllRoutesAndPopToScreen: jest.fn(),
-        navigateToRoot: jest.fn(),
+        dismissAllRoutesAndPopToScreen: jest.fn(async () => {
+            mockVisibleScreen = 'channel';
+        }),
+        navigateToRoot: jest.fn(async () => {
+            mockVisibleScreen = 'channel_list';
+        }),
+        navigateToScreen: jest.fn(() => {
+            mockVisibleScreen = 'channel';
+            return true;
+        }),
     };
 });
 
 jest.mock('@store/navigation_store', () => ({
     NavigationStore: {
         waitUntilScreenHasLoaded: jest.fn().mockResolvedValue(true),
+        waitUntilScreenIsTop: jest.fn().mockResolvedValue(undefined),
         isScreenInStack: jest.fn().mockReturnValue(true),
+        getVisibleScreen: jest.fn(() => mockVisibleScreen),
     },
 }));
 
@@ -64,6 +77,7 @@ jest.mock('@utils/helpers', () => {
     return {
         ...original,
         isTablet: mockIsTablet,
+        isMasterDetailDevice: () => mockIsTablet() || original.isMasterDetailDevice(),
     };
 });
 
@@ -94,6 +108,26 @@ describe('switchToChannel', () => {
         msg_count: 0,
     } as ChannelMembership;
     beforeEach(async () => {
+        mockVisibleScreen = 'channel_list';
+        mockIsTablet.mockImplementation(() => false);
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: false,
+            division: null,
+        });
+        jest.mocked(dismissAllRoutesAndPopToScreen).mockImplementation(async () => {
+            mockVisibleScreen = 'channel';
+        });
+        jest.mocked(navigateToRoot).mockImplementation(async () => {
+            mockVisibleScreen = 'channel_list';
+        });
+        jest.mocked(navigateToScreen).mockImplementation(() => {
+            mockVisibleScreen = 'channel';
+            return true;
+        });
         await DatabaseManager.init([serverUrl]);
         operator = DatabaseManager.serverDatabases[serverUrl]!.operator;
         spyNow = jest.spyOn(Date, 'now').mockImplementation(() => now);
@@ -464,6 +498,170 @@ describe('switchToChannel', () => {
         expect(dismissAllRoutesAndPopToScreen).toHaveBeenCalledTimes(0);
         expect(navigateToRoot).toHaveBeenCalledTimes(1);
         expect(listenerCallback).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('channel tap opens', () => {
+    let operator: ServerDataOperator;
+    let spyNow: jest.SpyInstance;
+    const serverUrl = 'channel.tap.opens.test.com';
+    const channelId = 'id1';
+    const teamId = 'tId1';
+    const team: Team = {
+        id: teamId,
+    } as Team;
+    const channel: Channel = {
+        id: channelId,
+        team_id: teamId,
+        total_msg_count: 4,
+    } as Channel;
+    const channelMember: ChannelMembership = {
+        id: 'id',
+        channel_id: channelId,
+        msg_count: 0,
+        mention_count: 1,
+    } as ChannelMembership;
+
+    const seedUnreadChannel = async () => {
+        await operator.handleTeam({teams: [team], prepareRecordsOnly: false});
+        await operator.handleChannel({channels: [channel], prepareRecordsOnly: false});
+        await operator.handleMyChannel({channels: [channel], myChannels: [channelMember], prepareRecordsOnly: false});
+        await operator.handleSystem({
+            systems: [
+                {id: SYSTEM_IDENTIFIERS.CURRENT_TEAM_ID, value: teamId},
+                {id: SYSTEM_IDENTIFIERS.CURRENT_CHANNEL_ID, value: 'currentChannelId'},
+            ],
+            prepareRecordsOnly: false,
+        });
+        const member = await getMyChannel(operator.database, channelId);
+        await operator.database.write(async () => {
+            await member!.update((record) => {
+                record.isUnread = true;
+                record.mentionsCount = 1;
+                record.lastViewedAt = 0;
+            });
+        });
+    };
+
+    beforeEach(async () => {
+        mockVisibleScreen = 'channel_list';
+        mockIsTablet.mockImplementation(() => false);
+        jest.mocked(dismissAllRoutesAndPopToScreen).mockImplementation(async () => {
+            mockVisibleScreen = 'channel';
+        });
+        jest.mocked(navigateToRoot).mockImplementation(async () => {
+            mockVisibleScreen = 'channel_list';
+        });
+        jest.mocked(navigateToScreen).mockImplementation(() => {
+            mockVisibleScreen = 'channel';
+            return true;
+        });
+        await DatabaseManager.init([serverUrl]);
+        operator = DatabaseManager.serverDatabases[serverUrl]!.operator;
+        spyNow = jest.spyOn(Date, 'now').mockImplementation(() => now);
+    });
+
+    afterEach(async () => {
+        await DatabaseManager.destroyServerDatabase(serverUrl);
+        spyNow.mockRestore();
+    });
+
+    it('should open the channel on the outer screen', async () => {
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: false,
+            division: null,
+        });
+        await seedUnreadChannel();
+
+        const {opened, error} = await switchToChannel(serverUrl, channelId);
+
+        expect(error).toBeUndefined();
+        expect(opened).toBe(true);
+        expect(dismissAllRoutesAndPopToScreen).toHaveBeenCalledWith('channel');
+        expect(NavigationStore.getVisibleScreen()).toBe('channel');
+        const member = await getMyChannel(operator.database, channelId);
+        expect(member?.isUnread).toBe(false);
+    });
+
+    it('should open the channel on portrait fold when CHANNEL is already in the stack', async () => {
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+        });
+        jest.mocked(dismissAllRoutesAndPopToScreen).mockImplementation(async () => {
+            mockVisibleScreen = 'channel_list';
+        });
+        await seedUnreadChannel();
+
+        const {opened, error} = await switchToChannel(serverUrl, channelId);
+
+        expect(error).toBeUndefined();
+        expect(opened).toBe(true);
+        expect(dismissAllRoutesAndPopToScreen).toHaveBeenCalledWith('channel');
+        expect(navigateToScreen).toHaveBeenCalledWith('channel');
+        expect(NavigationStore.getVisibleScreen()).toBe('channel');
+        const member = await getMyChannel(operator.database, channelId);
+        expect(member?.isUnread).toBe(false);
+    });
+
+    it('should show the tapped channel in the side-by-side detail pane from Threads', async () => {
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: null,
+        });
+        await seedUnreadChannel();
+
+        const listenerCallback = jest.fn();
+        const listener = DeviceEventEmitter.addListener(Navigation.NAVIGATION_HOME, listenerCallback);
+        const {opened, error} = await switchToChannel(serverUrl, channelId);
+        listener.remove();
+
+        expect(error).toBeUndefined();
+        expect(opened).toBe(true);
+        expect(listenerCallback).toHaveBeenCalledWith('channel');
+        expect(dismissAllRoutesAndPopToScreen).not.toHaveBeenCalled();
+        expect(NavigationStore.getVisibleScreen()).toBe('channel_list');
+        const member = await getMyChannel(operator.database, channelId);
+        expect(member?.isUnread).toBe(false);
+    });
+
+    it('should keep the unread mark when the channel never appears', async () => {
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+        });
+        jest.mocked(dismissAllRoutesAndPopToScreen).mockImplementation(async () => {
+            mockVisibleScreen = 'channel_list';
+        });
+        jest.mocked(navigateToScreen).mockImplementation(() => {
+            mockVisibleScreen = 'channel_list';
+            return true;
+        });
+        await seedUnreadChannel();
+
+        const {opened, error} = await switchToChannel(serverUrl, channelId);
+
+        expect(error).toBeUndefined();
+        expect(opened).toBe(false);
+        const member = await getMyChannel(operator.database, channelId);
+        expect(member?.isUnread).toBe(true);
+        expect(member?.lastViewedAt).toBe(0);
     });
 });
 

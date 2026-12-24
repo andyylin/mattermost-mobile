@@ -9,7 +9,7 @@ import CompassIcon from '@components/compass_icon';
 import NavigationButton, {type NavigationButtonProps} from '@components/navigation_button';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import ViewConstants from '@constants/view';
-import {useDuoNavigationHeaderCornerControlTop} from '@hooks/duo_corner_inset';
+import {useDuoHeaderTrailingInset, useDuoNavigationHeaderCornerControlTop} from '@hooks/duo_corner_inset';
 import {useNavigationHeaderPaddingTop} from '@hooks/header';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
@@ -154,6 +154,7 @@ const Header = ({
     const headerPaddingTop = useNavigationHeaderPaddingTop();
     const leadingCornerControlTop = useDuoNavigationHeaderCornerControlTop('leading');
     const trailingCornerControlTop = useDuoNavigationHeaderCornerControlTop('trailing');
+    const trailingInset = useDuoHeaderTrailingInset();
 
     const opacity = useAnimatedStyle(() => {
         if (!isLargeTitle) {
@@ -218,8 +219,9 @@ const Header = ({
     }, [leadingCornerControlTop, styles.leftContainer, theme.sidebarBg]);
 
     const rightContainerStyle = useMemo(() => {
+        const trailingStyle = trailingInset > 0 ? {marginRight: trailingInset} : undefined;
         if (trailingCornerControlTop <= 0) {
-            return styles.rightContainer;
+            return trailingStyle ? [styles.rightContainer, trailingStyle] : styles.rightContainer;
         }
         return [
             styles.rightContainer,
@@ -238,8 +240,9 @@ const Header = ({
                 paddingHorizontal: 8,
                 zIndex: 20,
             },
+            trailingStyle,
         ];
-    }, [trailingCornerControlTop, styles.rightContainer, theme.sidebarBg]);
+    }, [trailingCornerControlTop, trailingInset, styles.rightContainer, theme.sidebarBg]);
 
     return (
         <Animated.View style={containerStyle}>

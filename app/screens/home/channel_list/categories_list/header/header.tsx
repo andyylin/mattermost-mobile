@@ -15,7 +15,7 @@ import {SNACK_BAR_TYPE} from '@constants/snack_bar';
 import {HOME_PADDING} from '@constants/view';
 import {useServerDisplayName, useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
-import {useDuoHomeChannelListCornerInsetTop} from '@hooks/duo_corner_inset';
+import {useDuoHeaderTrailingInset, useDuoHomeChannelListCornerInsetTop} from '@hooks/duo_corner_inset';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {bottomSheet} from '@screens/navigation';
 import {bottomSheetSnapPoint} from '@utils/helpers';
@@ -169,9 +169,16 @@ const ChannelListHeader = ({
     }), []);
     const serverUrl = useServerUrl();
     const trailingCornerInsetTop = useDuoHomeChannelListCornerInsetTop('trailing');
-    const headerActionsInsetStyle = useMemo(() => (
-        trailingCornerInsetTop > 0 ? {marginTop: trailingCornerInsetTop} : undefined
-    ), [trailingCornerInsetTop]);
+    const trailingInset = useDuoHeaderTrailingInset();
+    const headerActionsInsetStyle = useMemo(() => {
+        if (trailingCornerInsetTop <= 0 && trailingInset <= 0) {
+            return undefined;
+        }
+        return {
+            marginTop: trailingCornerInsetTop > 0 ? trailingCornerInsetTop : undefined,
+            marginRight: trailingInset > 0 ? trailingInset : undefined,
+        };
+    }, [trailingCornerInsetTop, trailingInset]);
     useEffect(() => {
         marginLeft.value = iconPad ? 50 : 0;
     }, [iconPad, marginLeft]);

@@ -5,7 +5,7 @@ import {useManagedConfig} from '@mattermost/react-native-emm';
 import {useIsFocused, useNavigation, useRoute} from '@react-navigation/native';
 import React, {useCallback, useEffect} from 'react';
 import {useIntl} from 'react-intl';
-import {BackHandler, StyleSheet, ToastAndroid, View} from 'react-native';
+import {BackHandler, DeviceEventEmitter, StyleSheet, ToastAndroid, View} from 'react-native';
 import Animated, {FadeIn, useAnimatedStyle, withTiming} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -15,14 +15,15 @@ import FloatingCallContainer from '@calls/components/floating_call_container';
 import AnnouncementBanner from '@components/announcement_banner';
 import ConnectionBanner from '@components/connection_banner';
 import TeamSidebar from '@components/team_sidebar';
-import {Screens} from '@constants';
+import {Navigation as NavigationConstants, Screens} from '@constants';
 import {HOME_TAB_SCREENS} from '@constants/screens';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import useDidUpdate from '@hooks/did_update';
 import {useDuoLayoutState, useMasterDetailLayout} from '@hooks/duo_layout';
 import PerformanceMetricsManager from '@managers/performance_metrics_manager';
-import {navigateToScreen} from '@screens/navigation';
+import {dismissAllRoutesAndPopToScreen, navigateToScreen} from '@screens/navigation';
+import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore, useCurrentScreen} from '@store/navigation_store';
 import {resolveHomeSplitTopSpacerHeight} from '@utils/duo_layout';
 import {isMainActivity} from '@utils/helpers';
@@ -195,6 +196,38 @@ const ChannelListScreen = (props: ChannelProps) => {
         // Only needed on mount
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    useEffect(() => {
+        if (!masterDetail) {
+            return undefined;
+        }
+
+        const visible = NavigationStore.getVisibleScreen();
+        if (visible !== Screens.CHANNEL && visible !== Screens.THREAD && visible !== Screens.GLOBAL_THREADS && visible !== Screens.GLOBAL_DRAFTS) {
+            return undefined;
+        }
+
+        // Capture the open thread before the phone stack is dismissed. The detail
+        // pane needs that root id, or the thread renders blank and Follow disappears.
+        const threadId = visible === Screens.THREAD ? EphemeralStore.getCurrentThreadId() : '';
+
+        let cancelled = false;
+        (async () => {
+            await dismissAllRoutesAndPopToScreen(Screens.CHANNEL_LIST);
+            if (cancelled) {
+                return;
+            }
+            if (visible === Screens.THREAD && threadId) {
+                DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, visible, {rootId: threadId});
+                return;
+            }
+            DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, visible);
+        })();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [masterDetail]);
 
     return (
         <Animated.View
