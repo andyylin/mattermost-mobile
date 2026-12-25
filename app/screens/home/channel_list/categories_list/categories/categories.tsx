@@ -25,6 +25,7 @@ import {typography} from '@utils/typography';
 import Empty from './empty_unreads';
 import LoadCategoriesError from './error';
 import CategoryHeader from './header';
+import {filterFlattenedItemsForDuoFold, type DuoCategoryFoldSection} from './helpers/duo_fold_items';
 import {keyExtractor, getItemType, type FlattenedItem} from './helpers/flatten_categories';
 
 import type ChannelModel from '@typings/database/models/servers/channel';
@@ -35,6 +36,7 @@ type Props = {
     onlyUnreads: boolean;
     isTablet: boolean;
     listHeader?: React.ReactElement | null;
+    duoFoldSection?: DuoCategoryFoldSection;
 };
 
 const ESTIMATED_ITEM_SIZE = 42;
@@ -62,7 +64,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
-const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, listHeader}: Props) => {
+const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, listHeader, duoFoldSection = 'all'}: Props) => {
     const theme = useTheme();
     const styles = getStyleSheet(theme);
     const insets = useSafeAreaInsets();
@@ -103,11 +105,13 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, li
         };
     }, []);
 
+    const listData = useMemo(() => filterFlattenedItemsForDuoFold(flattenedItems, duoFoldSection), [flattenedItems, duoFoldSection]);
+
     const directChannels = useMemo(() => {
-        const channels = flattenedItems.filter((item) => item.type === 'channel' && isDMorGM(item.channel));
+        const channels = listData.filter((item) => item.type === 'channel' && isDMorGM(item.channel));
         const channelModels = channels.map((item) => (item.type === 'channel' ? item.channel : null));
         return channelModels.filter((c): c is ChannelModel => c !== null);
-    }, [flattenedItems]);
+    }, [listData]);
 
     useEffect(() => {
         const channelsWithoutDisplayName = directChannels.filter((c) => !c.displayName);
@@ -222,7 +226,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, li
         }
     }, []);
 
-    const showEmptyState = onlyUnreads && flattenedItems.length === 0 && !isTablet;
+    const showEmptyState = onlyUnreads && listData.length === 0 && !isTablet;
 
     const ListEmptyComponent = useMemo(() => {
         if (showEmptyState) {
@@ -242,7 +246,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, li
         return <View onLayout={onHeaderLayout}>{listHeader}</View>;
     }, [listHeader, onHeaderLayout]);
 
-    if (flattenedItems.length === 0 && !switchingTeam && !initialLoad && !onlyUnreads && !isInitialSync) {
+    if (listData.length === 0 && duoFoldSection === 'all' && !switchingTeam && !initialLoad && !onlyUnreads && !isInitialSync) {
         return (
             <>
                 {listHeader}
@@ -251,7 +255,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, li
         );
     }
 
-    const showLoading = switchingTeam || initialLoad || (isInitialSync && flattenedItems.length === 0);
+    const showLoading = switchingTeam || initialLoad || (isInitialSync && listData.length === 0 && duoFoldSection === 'all');
 
     return (
         <>
@@ -261,7 +265,7 @@ const Categories = ({flattenedItems, unreadChannelIds, onlyUnreads, isTablet, li
                     testID='channel_list.flat_list'
                     style={styles.mainList}
                     onLayout={onListLayout}
-                    data={flattenedItems}
+                    data={listData}
                     renderItem={renderItem}
                     keyExtractor={keyExtractor}
                     getItemType={getItemType}

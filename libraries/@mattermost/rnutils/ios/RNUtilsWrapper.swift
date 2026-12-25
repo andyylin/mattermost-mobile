@@ -5,13 +5,52 @@ import React
     @objc public weak var delegate: RNUtilsDelegate? = nil
     @objc private var hasRegisteredLoad = false
     private var debounceWorkItem: DispatchWorkItem?
+    private var lastPublishedDuoLayoutPayload: [String: Any]?
+    private var lastSideTabBarPoseEdge: String?
+    private weak var observedWindow: UIWindow?
+    private weak var observedRootView: UIView?
+    private var windowAttachAttempts = 0
     
     deinit {
         DispatchQueue.main.sync {
-            guard let w = UIApplication.shared.delegate?.window, let window = w else { return }
-            window.removeObserver(self, forKeyPath: "frame")
+            if let window = self.observedWindow {
+                window.removeObserver(self, forKeyPath: "frame")
+            }
+            if let rootView = self.observedRootView {
+                rootView.removeObserver(self, forKeyPath: "bounds")
+            }
             NotificationCenter.default.removeObserver(self, name: UIDevice.orientationDidChangeNotification, object: nil)
+            NotificationCenter.default.removeObserver(self, name: UIScene.didActivateNotification, object: nil)
         }
+    }
+
+    private func currentWindow() -> UIWindow? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        func rank(_ scene: UIWindowScene) -> Int {
+            switch scene.activationState {
+            case .foregroundActive:
+                return 0
+            case .foregroundInactive:
+                return 1
+            default:
+                return 2
+            }
+        }
+        for scene in scenes.sorted(by: { rank($0) < rank($1) }) {
+            if scene.activationState != .foregroundActive && scene.activationState != .foregroundInactive {
+                continue
+            }
+            if let key = scene.windows.first(where: { $0.isKeyWindow }) {
+                return key
+            }
+            if let first = scene.windows.first {
+                return first
+            }
+        }
+        if let window = UIApplication.shared.delegate?.window ?? nil {
+            return window
+        }
+        return nil
     }
     
     func getSharedDirectory() -> URL? {
@@ -27,12 +66,12 @@ import React
     }
     
     func getWindowSize() -> (CGSize?, CGSize?) {
-        guard let w = UIApplication.shared.delegate?.window, let window = w else { return (nil, nil) }
+        guard let window = currentWindow() else { return (nil, nil) }
         return (window.screen.bounds.size, window.bounds.size)
     }
     
     func isRunningInFullScreen() -> Bool {
-        guard let w = UIApplication.shared.delegate?.window, let window = w else { return false }
+        guard let window = currentWindow() else { return false }
         let screenWidth = window.screen.bounds.size.width
         let windowWidth = window.bounds.size.width
         return windowWidth >= screenWidth * (2.0 / 3.0)
@@ -55,17 +94,14 @@ import React
             var width: CGFloat = 0
             var height: CGFloat = 0
 
-            if UIDevice.current.userInterfaceIdiom == .pad {
-                // On iPad, use window bounds for Split View/Stage Manager
-                width = bounds.width
-                height = bounds.height
-            } else {
-                // On iPhone, use screen bounds for reliability
-                width = screen.width
-                height = screen.height
-            }
+            // Use window bounds so foldable and multi-window layouts see the real size.
+            width = bounds.width
+            height = bounds.height
 
             isSplitView(screen: screen, bounds: bounds)
+            if let window = currentWindow() {
+                publishDuoLayout(for: window)
+            }
             
             if width == 0 || height == 0 {
                 return
@@ -81,10 +117,58 @@ import React
     
     @objc public func captureEvents() {
         DispatchQueue.main.async {
-            guard let w = UIApplication.shared.delegate?.window, let window = w else { return }
-            window.addObserver(self, forKeyPath: "frame", options: .new, context: nil)
             NotificationCenter.default.addObserver(self, selector: #selector(self.orientationChanged), name: UIDevice.orientationDidChangeNotification, object: nil)
+            NotificationCenter.default.addObserver(self, selector: #selector(self.sceneDidActivate), name: UIScene.didActivateNotification, object: nil)
+            self.attachWindowObserver()
         }
+    }
+
+    @objc private func sceneDidActivate() {
+        attachWindowObserver()
+        sendDimensionsChangedDebounced()
+    }
+
+    private func attachWindowObserver() {
+        guard let window = currentWindow() else {
+            // SceneDelegate assigns the window after the RN module starts, so retry
+            // until the Duo window exists. Without this, fold changes never publish.
+            if windowAttachAttempts < 50 {
+                windowAttachAttempts += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                    self?.attachWindowObserver()
+                }
+            }
+            return
+        }
+
+        if observedWindow !== window {
+            if let previous = observedWindow {
+                previous.removeObserver(self, forKeyPath: "frame")
+            }
+            window.addObserver(self, forKeyPath: "frame", options: .new, context: nil)
+            observedWindow = window
+        }
+
+        // Folding can resize the root view without a window frame KVO on Duo.
+        guard let rootView = window.rootViewController?.view else {
+            if windowAttachAttempts < 50 {
+                windowAttachAttempts += 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+                    self?.attachWindowObserver()
+                }
+            }
+            publishDuoLayout(for: window)
+            return
+        }
+        if observedRootView !== rootView {
+            if let previous = observedRootView {
+                previous.removeObserver(self, forKeyPath: "bounds")
+            }
+            rootView.addObserver(self, forKeyPath: "bounds", options: .new, context: nil)
+            observedRootView = rootView
+        }
+        windowAttachAttempts = 0
+        publishDuoLayout(for: window)
     }
     
     @objc private func orientationChanged() {
@@ -92,7 +176,7 @@ import React
     }
     
     override public func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey : Any]?, context: UnsafeMutableRawPointer?) {
-        if keyPath == "frame" {
+        if keyPath == "frame" || keyPath == "bounds" {
             sendDimensionsChangedDebounced()
         }
     }
@@ -104,6 +188,50 @@ import React
                 "isTablet": UIDevice.current.userInterfaceIdiom == .pad,
             ])
         }
+    }
+
+    private func publishDuoLayout(for window: UIWindow) {
+        let payload = DuoLayoutManager.layoutPayload(for: window)
+        if let lastPublishedDuoLayoutPayload,
+           DuoLayoutManager.isLayoutPayloadEqual(lastPublishedDuoLayoutPayload, payload) {
+            return
+        }
+        lastPublishedDuoLayoutPayload = payload
+        delegate?.sendEvent(name: "DuoLayoutChanged", result: payload)
+
+        let poseEdge = DuoLayoutManager.sideTabBarPoseEdge(from: payload)
+        if lastSideTabBarPoseEdge != poseEdge {
+            lastSideTabBarPoseEdge = poseEdge
+            DuoSideTabBarManager.shared.refreshLayoutIfNeeded()
+        }
+    }
+
+    @objc public func updateDuoSideTabBar(visible: Bool, selectedIndex: Double, accentColor: String?, mutedColor: String?, badges: [NSNumber]) {
+        let badgeValues = badges.map { $0.intValue }
+        DuoSideTabBarManager.shared.delegate = delegate
+        DuoSideTabBarManager.shared.update(
+            visible: visible,
+            selectedIndex: Int(selectedIndex),
+            accentHex: accentColor ?? "#166de0",
+            mutedHex: mutedColor ?? "#3D3C40",
+            badgeValues: badgeValues
+        )
+    }
+
+    @objc public func getDuoLayoutState() -> Dictionary<String, Any> {
+        if Thread.isMainThread {
+            if let window = currentWindow() {
+                // Read the live window, but do not mark it published. A tap calls
+                // this while the fold event is still in flight; treating the read
+                // as published would drop DuoLayoutChanged and leave the old pose.
+                return DuoLayoutManager.layoutPayload(for: window)
+            }
+            return lastPublishedDuoLayoutPayload ?? DuoLayoutManager.layoutPayload(for: nil)
+        }
+        if let lastPublishedDuoLayoutPayload {
+            return lastPublishedDuoLayoutPayload
+        }
+        return DuoLayoutManager.layoutPayload(for: nil)
     }
     
     @objc public func getAppGroupId() -> String {

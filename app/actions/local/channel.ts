@@ -20,10 +20,10 @@ import {queryDisplayNamePreferences} from '@queries/servers/preference';
 import {prepareCommonSystemValues, type PrepareCommonSystemValuesArgs, getCommonSystemValues, getCurrentTeamId, setCurrentChannelId, getCurrentUserId, getConfig, getLicense} from '@queries/servers/system';
 import {addChannelToTeamHistory, addTeamToTeamHistory, getTeamById, removeChannelFromTeamHistory} from '@queries/servers/team';
 import {getCurrentUser, queryUsersById} from '@queries/servers/user';
-import {navigateToRoot, dismissAllRoutesAndPopToScreen} from '@screens/navigation';
+import {dismissAllRoutesAndPopToScreen, navigateToRoot, navigateToScreen} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
 import {NavigationStore} from '@store/navigation_store';
-import {isTablet} from '@utils/helpers';
+import {isMasterDetailDevice, isTablet} from '@utils/helpers';
 import {logDebug, logError, logInfo} from '@utils/log';
 import {displayGroupMessageName, displayUsername, getUserIdFromChannelName} from '@utils/user';
 
@@ -32,12 +32,78 @@ import type {Model} from '@nozbe/watermelondb';
 import type ChannelModel from '@typings/database/models/servers/channel';
 import type UserModel from '@typings/database/models/servers/user';
 
+let channelSwitchSequence = 0;
+
+function isMasterDetailSplitChannelListVisible(): boolean {
+    if (!NavigationStore.isScreenInStack(Screens.CHANNEL_LIST)) {
+        return false;
+    }
+
+    const visible = NavigationStore.getVisibleScreen();
+    return visible === Screens.CHANNEL || visible === Screens.CHANNEL_LIST;
+}
+
+async function openChannelScreen(masterDetail: boolean): Promise<boolean> {
+    if (masterDetail) {
+        const splitChannelListVisible = isMasterDetailSplitChannelListVisible();
+
+        // A channel-to-channel tap in split view must not tear down the pane or wait
+        // for the list to become top (the detail screen is usually on top).
+        if (!splitChannelListVisible) {
+            if (NavigationStore.isScreenInStack(Screens.HOME)) {
+                await navigateToRoot();
+            }
+
+            if (NavigationStore.getVisibleScreen() !== Screens.CHANNEL_LIST) {
+                await NavigationStore.waitUntilScreenIsTop(Screens.CHANNEL_LIST);
+            }
+        }
+
+        // Side-by-side keeps the conversation in the detail pane. Threads and Drafts
+        // replace that pane, so a channel tap has to put CHANNEL back on screen.
+        DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, Screens.CHANNEL);
+
+        if (splitChannelListVisible) {
+            return true;
+        }
+
+        return NavigationStore.getVisibleScreen() === Screens.CHANNEL_LIST;
+    }
+
+    if (NavigationStore.getVisibleScreen() === Screens.CHANNEL) {
+        return true;
+    }
+
+    await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
+
+    // Portrait fold and the outer screen use the phone stack. dismissTo can leave
+    // the channel list visible when CHANNEL is already in that stack.
+    await dismissAllRoutesAndPopToScreen(Screens.CHANNEL);
+    await NavigationStore.waitUntilScreenIsTop(Screens.CHANNEL);
+
+    if (NavigationStore.getVisibleScreen() !== Screens.CHANNEL) {
+        if (NavigationStore.getVisibleScreen() !== Screens.CHANNEL_LIST) {
+            await navigateToRoot();
+            await NavigationStore.waitUntilScreenIsTop(Screens.CHANNEL_LIST);
+        }
+        navigateToScreen(Screens.CHANNEL);
+        await NavigationStore.waitUntilScreenIsTop(Screens.CHANNEL);
+    }
+
+    return NavigationStore.getVisibleScreen() === Screens.CHANNEL;
+}
+
 export async function switchToChannel(serverUrl: string, channelId: string, teamId?: string, skipLastUnread = false, prepareRecordsOnly = false) {
+    const switchId = ++channelSwitchSequence;
+    const isLatestSwitch = () => switchId === channelSwitchSequence;
+
     try {
         const {database, operator} = DatabaseManager.getServerDatabaseAndOperator(serverUrl);
         let models: Model[] = [];
+        let opened = false;
         const dt = Date.now();
-        const isTabletDevice = isTablet();
+        const isTabletDevice = isMasterDetailDevice();
+        const isDuoSideBySide = isTabletDevice && !isTablet();
         const system = await getCommonSystemValues(database);
         const member = await getMyChannel(database, channelId);
 
@@ -54,7 +120,7 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
                 }
                 const toTeamId = channel.teamId || teamId || system.currentTeamId;
 
-                if (isTabletDevice && system.currentChannelId !== channelId) {
+                if (isTabletDevice && !isDuoSideBySide && system.currentChannelId !== channelId) {
                     // On tablet, the channel is being rendered, by setting the channel to empty first we speed up
                     // the switch by ~3x
                     await setCurrentChannelId(operator, '');
@@ -81,23 +147,29 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
                 }
 
                 models = (await Promise.all(modelPromises)).flat();
-                const {member: viewedAt} = await markChannelAsViewed(serverUrl, channelId, false, true);
-                if (viewedAt) {
-                    models.push(viewedAt);
+
+                if (prepareRecordsOnly) {
+                    const {member: viewedAt} = await markChannelAsViewed(serverUrl, channelId, false, true);
+                    if (viewedAt) {
+                        models.push(viewedAt);
+                    }
                 }
 
                 if (models.length && !prepareRecordsOnly) {
                     await operator.batchRecords(models, 'switchToChannel');
                 }
 
-                if (isTabletDevice) {
-                    if (NavigationStore.isScreenInStack(Screens.HOME)) {
-                        await navigateToRoot();
+                if (!isLatestSwitch()) {
+                    return {models, opened: false};
+                }
+
+                opened = await openChannelScreen(isTabletDevice);
+
+                if (opened && !prepareRecordsOnly && isLatestSwitch()) {
+                    const {member: viewedAt} = await markChannelAsViewed(serverUrl, channelId);
+                    if (viewedAt) {
+                        models.push(viewedAt);
                     }
-                    DeviceEventEmitter.emit(NavigationConstants.NAVIGATION_HOME, Screens.CHANNEL);
-                } else {
-                    await NavigationStore.waitUntilScreenHasLoaded(Screens.CHANNEL_LIST);
-                    await dismissAllRoutesAndPopToScreen(Screens.CHANNEL);
                 }
 
                 logInfo('channel switch to', channelId, 'type', channel?.type, (Date.now() - dt), 'ms');
@@ -106,10 +178,10 @@ export async function switchToChannel(serverUrl: string, channelId: string, team
             logDebug('failed to navigate to channel because there was no membership, channel id: ', channelId);
         }
 
-        return {models};
+        return {models, opened};
     } catch (error) {
         logError('Failed to switch to channelId', channelId, 'teamId', teamId, 'error', error);
-        return {error};
+        return {error, opened: false};
     }
 }
 

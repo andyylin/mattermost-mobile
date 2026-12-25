@@ -21,5 +21,5 @@ export const useShowMoreAnimatedStyle = (height: number|undefined, maxHeight: nu
         return {
             maxHeight: withTiming(height, {duration: 300}),
         };
-    }, [open, height]);
+    }, [height, maxHeight, open]);
 };

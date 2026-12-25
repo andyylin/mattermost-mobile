@@ -46,6 +46,16 @@ class RNUtilsModule(context: ReactApplicationContext) :
         return implementation.getWindowDimensions()
     }
 
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    fun getDuoLayoutState(): WritableMap {
+        return implementation.getDuoLayoutState()
+    }
+
+    @ReactMethod
+    fun updateDuoSideTabBar(config: com.facebook.react.bridge.ReadableMap?) {
+        implementation.updateDuoSideTabBar(config)
+    }
+
     @ReactMethod
     fun setHasRegisteredLoad() {
         implementation.setHasRegisteredLoad()

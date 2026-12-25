@@ -1,0 +1,379 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+import {type DuoLayoutState} from '@mattermost/rnutils';
+
+import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, isDuoOuterCompactWindow, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoSystemTabBar} from './duo_layout';
+
+function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
+    return {
+        horizontalSizeClass: 'compact',
+        verticalSizeClass: 'regular',
+        hasDivisionCapability: false,
+        division: null,
+        ...partial,
+    };
+}
+
+describe('isDuoOuterCompactWindow', () => {
+    it('should treat the outer portrait cover as compact and the inner portrait as wide', () => {
+        expect(isDuoOuterCompactWindow(466, 678)).toBe(true);
+        expect(isDuoOuterCompactWindow(402, 874)).toBe(true);
+        expect(isDuoOuterCompactWindow(669, 951)).toBe(false);
+        expect(isDuoOuterCompactWindow(956, 640)).toBe(false);
+    });
+});
+
+describe('duo layout equality', () => {
+    it('should treat sub-point dimension noise as the same pose', () => {
+        const base = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+        });
+        const jitter = {...base, width: 669.4, height: 950.6};
+        expect(duoLayoutStatesEqual(base, jitter)).toBe(true);
+    });
+
+    it('should detect when the tab bar pose edge changes', () => {
+        const base = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'unspecified',
+        });
+        const sideDock = {...base, verticalBarEdge: 'trailing' as const};
+        expect(duoLayoutStatesEqual(base, sideDock)).toBe(false);
+    });
+});
+
+describe('resolveDuoLayoutMode', () => {
+    it('should use a single column on a compact closed outer display', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+        }));
+        expect(mode).toBe(DuoLayoutMode.SingleColumn);
+    });
+
+    it('should use side-by-side on open inner landscape with division capability', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
+
+    it('should keep side-by-side when partially folded in landscape', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 900,
+            height: 700,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: {x: 430, y: 0, width: 40, height: 700, isActive: true},
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
+
+    it('should stack content around a horizontal fold in portrait', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+        }));
+        expect(mode).toBe(DuoLayoutMode.PortraitFoldStack);
+    });
+
+    it('should use side-by-side on open inner portrait with division capability', () => {
+        const mode = resolveDuoLayoutMode(state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        }));
+        expect(mode).toBe(DuoLayoutMode.SideBySide);
+    });
+});
+
+describe('resolveTabBarPose', () => {
+    it('should use the bottom bar on non-Duo phones', () => {
+        expect(resolveTabBarPose(state({width: 390, height: 844}))).toBe(TabBarPose.Bottom);
+    });
+
+    it('should follow the system vertical bar edge only', () => {
+        expect(resolveTabBarPose(state({
+            width: 466,
+            height: 678,
+            verticalBarEdge: 'trailing',
+        }))).toBe(TabBarPose.Side);
+
+        expect(resolveTabBarPose(state({
+            width: 466,
+            height: 678,
+            verticalBarEdge: 'leading',
+        }))).toBe(TabBarPose.Side);
+
+        expect(resolveTabBarPose(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+        }))).toBe(TabBarPose.Side);
+
+        expect(resolveTabBarPose(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'unspecified',
+        }))).toBe(TabBarPose.Bottom);
+
+        expect(resolveTabBarPose(state({
+            width: 402,
+            height: 874,
+            hasDivisionCapability: true,
+        }))).toBe(TabBarPose.Bottom);
+    });
+});
+
+describe('resolveTabletSidebarBaseWidth', () => {
+    it('should use a slimmer sidebar on open inner portrait', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
+        expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
+        expect(resolveTabletSidebarBaseWidth(false, openInnerPortrait)).toBe(187);
+        expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
+    });
+
+    it('should keep the tablet sidebar width on duo inner landscape', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveTabletSidebarBaseWidth(false, innerLandscape)).toBe(320);
+    });
+
+    it('should keep the tablet sidebar width on iPad', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveTabletSidebarBaseWidth(true, openInnerPortrait)).toBe(320);
+    });
+});
+
+describe('resolveHomeSplitTopSpacerHeight', () => {
+    it('should use a short clearance on open inner portrait instead of the full top inset', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveHomeSplitTopSpacerHeight(59, openInnerPortrait)).toBe(8);
+    });
+
+    it('should keep the safe-area top inset on duo inner landscape', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveHomeSplitTopSpacerHeight(59, innerLandscape)).toBe(59);
+    });
+});
+
+describe('resolveDuoCornerControlInsetTop', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+    });
+
+    it('should not inset corner controls outside inner portrait', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+        });
+        expect(resolveDuoCornerControlInsetTop(innerLandscape, 'trailing', 0)).toBe(0);
+    });
+
+    it('should push trailing controls below the obstructed corner on inner portrait', () => {
+        expect(resolveDuoCornerControlInsetTop(openInnerPortrait, 'trailing', 0)).toBe(51);
+        expect(resolveDuoCornerControlInsetTop(openInnerPortrait, 'trailing', 18)).toBe(41);
+    });
+
+    it('should respect active occlusion regions on the matching side', () => {
+        const withCameraOcclusion = state({
+            ...openInnerPortrait,
+            occlusionRegions: [{
+                x: 580,
+                y: 12,
+                width: 72,
+                height: 36,
+                isActive: true,
+            }],
+        });
+        expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'trailing')).toBe(59);
+        expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'leading')).toBe(59);
+        expect(resolveDuoCornerControlInsetTop(withCameraOcclusion, 'trailing', 8)).toBe(51);
+    });
+});
+
+describe('resolveDuoNavigationHeaderCornerControlTop', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+    });
+
+    it('should place the control top edge below the obstructed region', () => {
+        expect(resolveDuoNavigationHeaderCornerControlTop(openInnerPortrait, 'trailing')).toBe(63);
+        expect(duoNavigationHeaderCornerControlClearsObstruction(openInnerPortrait, 'trailing')).toBe(true);
+    });
+
+    it('should skip corner insets when the tab bar is docked on the side', () => {
+        const sideDockPortrait = state({
+            ...openInnerPortrait,
+            verticalBarEdge: 'trailing',
+        });
+        expect(usesDuoInnerPortraitCornerInsets(sideDockPortrait)).toBe(false);
+        expect(resolveDuoNavigationHeaderCornerControlTop(sideDockPortrait, 'trailing')).toBe(0);
+        expect(resolveDuoCornerControlInsetTop(sideDockPortrait, 'trailing', 18)).toBe(0);
+    });
+});
+
+describe('resolveDuoHeaderTrailingInset', () => {
+    it('should inset trailing header controls on the outer portrait side dock', () => {
+        const outerPortrait = state({
+            width: 466,
+            height: 678,
+            horizontalSizeClass: 'compact',
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 34, right: 84},
+            occlusionRegions: [{
+                x: 382,
+                y: 0,
+                width: 84,
+                height: 174,
+                isActive: true,
+            }],
+        });
+        expect(resolveDuoHeaderTrailingInset(outerPortrait)).toBe(84);
+    });
+
+    it('should keep the existing trailing inset on inner portrait and landscape', () => {
+        const innerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            safeAreaInsets: {top: 82, left: 0, bottom: 34, right: 0},
+        });
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 21, right: 59},
+        });
+        expect(resolveDuoHeaderTrailingInset(innerPortrait)).toBe(0);
+        expect(resolveDuoHeaderTrailingInset(landscape)).toBe(0);
+    });
+});
+
+describe('resolveChannelListTabletWidth', () => {
+    it('should keep full inner portrait width for the names column regardless of team count', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveChannelListTabletWidth(false, true, openInnerPortrait)).toBe(187);
+        expect(resolveChannelListTabletWidth(false, false, openInnerPortrait)).toBe(187);
+    });
+
+    it('should subtract the team sidebar on landscape and iPad when multiple teams are shown', () => {
+        const innerLandscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveChannelListTabletWidth(false, true, innerLandscape)).toBe(248);
+        expect(resolveChannelListTabletWidth(true, true, innerLandscape)).toBe(248);
+    });
+});
+
+describe('usesDuoSystemTabBar', () => {
+    it('should use the native bar on portrait fold stack', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 640,
+            height: 900,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+            division: {x: 0, y: 430, width: 640, height: 40, isActive: true},
+            verticalBarEdge: 'unspecified',
+        }))).toBe(true);
+    });
+
+    it('should not use the native bar on a single-column cover display', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            hasDivisionCapability: true,
+        }))).toBe(false);
+    });
+
+    it('should use the native bar when the system places the dock on the side', () => {
+        expect(usesDuoSystemTabBar(state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+        }))).toBe(true);
+    });
+
+    it('should use the native bar on open inner portrait side-by-side', () => {
+        const openInnerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+        });
+        expect(resolveDuoLayoutMode(openInnerPortrait)).toBe(DuoLayoutMode.SideBySide);
+        expect(resolveTabBarPose(openInnerPortrait)).toBe(TabBarPose.Bottom);
+        expect(usesDuoSystemTabBar(openInnerPortrait)).toBe(true);
+    });
+});

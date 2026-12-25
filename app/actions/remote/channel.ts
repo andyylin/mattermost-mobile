@@ -1207,8 +1207,10 @@ export async function switchToChannelById(serverUrl: string, channelId: string, 
     fetchPostsForChannel(serverUrl, channelId, false, false, groupLabel);
     fetchChannelBookmarks(serverUrl, channelId, false, groupLabel);
     fetchChannelAttributeValues(serverUrl, channelId);
-    await switchToChannel(serverUrl, channelId, teamId, skipLastUnread);
-    markChannelAsRead(serverUrl, channelId, false, groupLabel);
+    const switchResult = await switchToChannel(serverUrl, channelId, teamId, skipLastUnread);
+    if (switchResult.opened) {
+        markChannelAsRead(serverUrl, channelId, false, groupLabel);
+    }
     fetchChannelStats(serverUrl, channelId, false, groupLabel);
     fetchGroupsForChannelIfConstrained(serverUrl, channelId, false, groupLabel);
 

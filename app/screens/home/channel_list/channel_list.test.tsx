@@ -11,6 +11,32 @@ import ChannelListScreen from './channel_list';
 
 import type {Database} from '@nozbe/watermelondb';
 
+jest.mock('@mattermost/rnutils', () => ({
+    __esModule: true,
+    default: {
+        getConstants: jest.fn(() => ({
+            appGroupIdentifier: 'group.mattermost.rnbeta',
+            appGroupSharedDirectory: {
+                sharedDirectory: '',
+                databasePath: '',
+            },
+        })),
+        getDuoLayoutState: jest.fn(() => ({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: false,
+            division: null,
+        })),
+        updateDuoSideTabBar: jest.fn(),
+        getWindowDimensions: jest.fn(() => ({width: 426, height: 952})),
+        isRunningInSplitView: jest.fn(() => ({isSplit: false, isTablet: false})),
+        addListener: jest.fn(),
+        removeListeners: jest.fn(),
+    },
+}));
+
 jest.mock('@managers/performance_metrics_manager');
 jest.mock('@react-navigation/native', () => ({
     useIsFocused: () => true,

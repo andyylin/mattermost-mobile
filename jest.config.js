@@ -20,6 +20,9 @@ module.exports = {
     // CI runner kills the test before its own assertion gets a chance to run.
     testTimeout: 30000,
     setupFilesAfterEnv: ['<rootDir>/test/setup.ts'],
+    moduleNameMapper: {
+        '^@mattermost/rnutils$': '<rootDir>/test/mocks/rnutils.ts',
+    },
     collectCoverageFrom: ['app/**/*.{js,jsx,ts,tsx}'],
     coverageReporters: ['lcov', 'text-summary', 'json-summary'],
 

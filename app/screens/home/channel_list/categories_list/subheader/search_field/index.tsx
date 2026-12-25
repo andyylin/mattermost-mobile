@@ -15,24 +15,35 @@ import {typography} from '@utils/typography';
 
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
-        justifyContent: 'flex-start',
+        justifyContent: 'center',
         flex: 1,
+        flexShrink: 1,
+        minWidth: 0,
         backgroundColor: changeOpacity(theme.sidebarText, 0.12),
         borderRadius: 8,
-        padding: 8,
-        marginVertical: 20,
+        paddingHorizontal: 8,
+        paddingVertical: 8,
+        marginVertical: 12,
         height: 40,
+        overflow: 'hidden',
     },
-    row: {flexDirection: 'row'},
+    row: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flex: 1,
+        minWidth: 0,
+    },
     icon: {
         width: 24,
         fontSize: 24,
         color: changeOpacity(theme.sidebarText, 0.72),
+        flexShrink: 0,
     },
     input: {
         color: changeOpacity(theme.sidebarText, 0.72),
         marginLeft: 5,
-        marginTop: 1,
+        flex: 1,
+        minWidth: 0,
         ...typography('Body', 200),
     },
 }));
@@ -60,6 +71,8 @@ const SearchField = () => {
                 <FormattedText
                     defaultMessage='Find channels...'
                     id='channel_list.find_channels'
+                    numberOfLines={1}
+                    ellipsizeMode='tail'
                     style={styles.input}
                 />
             </View>

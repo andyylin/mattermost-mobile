@@ -16,6 +16,7 @@ import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
 import {useChannelSwitch} from '@hooks/channel_switch';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
+import {useMasterDetailLayout} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useTeamSwitch} from '@hooks/team_switch';
 import {navigateBack} from '@screens/navigation';
@@ -71,6 +72,8 @@ const Channel = ({
 }: ChannelProps) => {
     useGMasDMNotice(currentUserId, channelType, dismissedGMasDMNotice, hasGMasDMFeature);
     const isTablet = useIsTablet();
+    const masterDetail = useMasterDetailLayout();
+    const embeddedInSplit = isTablet || Boolean(isTabletView);
     const insets = useSafeAreaInsets();
     const [shouldRenderPosts, setShouldRenderPosts] = useState(false);
     const switchingTeam = useTeamSwitch();
@@ -83,19 +86,19 @@ const Channel = ({
     const shouldRender = !switchingTeam && !switchingChannels && shouldRenderPosts && Boolean(channelId);
     const currentScreen = useCurrentScreen();
     const isVisible = useMemo(() => {
-        if (isTablet) {
+        if (embeddedInSplit) {
             return currentScreen === Screens.CHANNEL_LIST;
         }
 
         return currentScreen === Screens.CHANNEL;
-    }, [currentScreen, isTablet]);
+    }, [currentScreen, embeddedInSplit]);
 
     const safeAreaViewEdges: Edge[] = useMemo(() => {
-        if (isTablet) {
+        if (masterDetail && embeddedInSplit) {
             return ['left', 'right'];
         }
         return ['left', 'right', 'bottom'];
-    }, [isTablet]);
+    }, [embeddedInSplit, masterDetail]);
 
     useAndroidHardwareBackHandler(Screens.CHANNEL, navigateBack);
 
@@ -108,7 +111,7 @@ const Channel = ({
         return () => listener.remove();
     }, [serverUrl, channelId]);
 
-    const marginTop = defaultHeight + (isTablet ? 0 : -insets.top);
+    const marginTop = defaultHeight + (embeddedInSplit ? 0 : -insets.top);
     useEffect(() => {
         // This is done so that the header renders
         // and the screen does not look totally blank

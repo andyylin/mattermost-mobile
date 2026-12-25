@@ -30,6 +30,12 @@ class RNUtilsModule(val reactContext: ReactApplicationContext) : NativeRNUtilsSp
 
     override fun getWindowDimensions(): WritableMap? = implementation.getWindowDimensions()
 
+    override fun getDuoLayoutState(): WritableMap = implementation.getDuoLayoutState()
+
+    override fun updateDuoSideTabBar(config: com.facebook.react.bridge.ReadableMap?) {
+        implementation.updateDuoSideTabBar(config)
+    }
+
     override fun setHasRegisteredLoad() = implementation.setHasRegisteredLoad()
     override fun getHasRegisteredLoad(): WritableMap = implementation.getHasRegisteredLoad()
 
