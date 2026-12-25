@@ -207,6 +207,11 @@ const ChannelListScreen = (props: ChannelProps) => {
             return undefined;
         }
 
+        // Split view already shows the list beside the channel; popping again remounts the list.
+        if (visible === Screens.CHANNEL && NavigationStore.isScreenInStack(Screens.CHANNEL_LIST)) {
+            return undefined;
+        }
+
         // Capture the open thread before the phone stack is dismissed. The detail
         // pane needs that root id, or the thread renders blank and Follow disappears.
         const threadId = visible === Screens.THREAD ? EphemeralStore.getCurrentThreadId() : '';

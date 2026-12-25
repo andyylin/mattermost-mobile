@@ -496,8 +496,79 @@ describe('switchToChannel', () => {
         expect(channelHistory[0]).toBe(channelId);
         expect(member?.lastViewedAt).toBe(now);
         expect(dismissAllRoutesAndPopToScreen).toHaveBeenCalledTimes(0);
-        expect(navigateToRoot).toHaveBeenCalledTimes(1);
+        expect(navigateToRoot).toHaveBeenCalledTimes(0);
         expect(listenerCallback).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('split channel tap', () => {
+    let operator: ServerDataOperator;
+    let spyNow: jest.SpyInstance;
+    const serverUrl = 'split.channel.tap.test.com';
+    const firstChannelId = 'channel-first';
+    const secondChannelId = 'channel-second';
+    const teamId = 'tId1';
+    const team: Team = {id: teamId} as Team;
+    const firstChannel: Channel = {id: firstChannelId, team_id: teamId, total_msg_count: 0} as Channel;
+    const secondChannel: Channel = {id: secondChannelId, team_id: teamId, total_msg_count: 0} as Channel;
+    const firstMember: ChannelMembership = {id: 'm1', channel_id: firstChannelId, msg_count: 0} as ChannelMembership;
+    const secondMember: ChannelMembership = {id: 'm2', channel_id: secondChannelId, msg_count: 0} as ChannelMembership;
+
+    beforeEach(async () => {
+        mockVisibleScreen = 'channel';
+        mockIsTablet.mockImplementation(() => false);
+        jest.mocked(RNUtils.getDuoLayoutState).mockReturnValue({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            division: null,
+        });
+        jest.mocked(navigateToRoot).mockClear();
+        await DatabaseManager.init([serverUrl]);
+        operator = DatabaseManager.serverDatabases[serverUrl]!.operator;
+        spyNow = jest.spyOn(Date, 'now').mockImplementation(() => now);
+
+        await operator.handleTeam({teams: [team], prepareRecordsOnly: false});
+        await operator.handleChannel({channels: [firstChannel, secondChannel], prepareRecordsOnly: false});
+        await operator.handleMyChannel({
+            channels: [firstChannel, secondChannel],
+            myChannels: [firstMember, secondMember],
+            prepareRecordsOnly: false,
+        });
+        await operator.handleSystem({
+            systems: [
+                {id: SYSTEM_IDENTIFIERS.CURRENT_TEAM_ID, value: teamId},
+                {id: SYSTEM_IDENTIFIERS.CURRENT_CHANNEL_ID, value: 'currentChannelId'},
+            ],
+            prepareRecordsOnly: false,
+        });
+    });
+
+    afterEach(async () => {
+        await DatabaseManager.destroyServerDatabase(serverUrl);
+        spyNow.mockRestore();
+    });
+
+    it('should keep only the latest side-by-side channel when taps overlap', async () => {
+        const [, secondResult] = await Promise.all([
+            switchToChannel(serverUrl, firstChannelId),
+            switchToChannel(serverUrl, secondChannelId),
+        ]);
+
+        expect(secondResult.error).toBeUndefined();
+        expect(secondResult.opened).toBe(true);
+        expect(navigateToRoot).not.toHaveBeenCalled();
+
+        const {systemValues} = await queryDatabaseValues(operator.database, teamId, secondChannelId);
+        expect(systemValues.currentChannelId).toBe(secondChannelId);
+        expect(systemValues.currentChannelId).not.toBe(firstChannelId);
+
+        const firstMemberRecord = await getMyChannel(operator.database, firstChannelId);
+        const secondMemberRecord = await getMyChannel(operator.database, secondChannelId);
+        expect(firstMemberRecord?.lastViewedAt).toBe(0);
+        expect(secondMemberRecord?.lastViewedAt).toBe(now);
     });
 });
 
