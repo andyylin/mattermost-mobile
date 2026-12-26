@@ -40,7 +40,7 @@ describe('useShowMoreAnimatedStyle', () => {
         expect(withTiming).toHaveBeenCalledWith(maxHeight, {duration: 300});
     });
 
-    it('animates to full height when open', () => {
+    it('keeps the expanded height without re-animating when open', () => {
         const height = 200;
         const maxHeight = 100;
         const {result} = renderHook(() =>
@@ -50,6 +50,6 @@ describe('useShowMoreAnimatedStyle', () => {
         expect(result.current).toEqual({
             maxHeight: height,
         });
-        expect(withTiming).toHaveBeenCalledWith(height, {duration: 300});
+        expect(withTiming).not.toHaveBeenCalled();
     });
 });

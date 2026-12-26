@@ -38,6 +38,32 @@ describe('duo layout equality', () => {
         expect(duoLayoutStatesEqual(base, jitter)).toBe(true);
     });
 
+    it('should treat occlusion regions as equal regardless of order', () => {
+        const regionA = {
+            x: 12,
+            y: 8,
+            width: 40,
+            height: 20,
+            isActive: true,
+        };
+        const regionB = {
+            x: 380,
+            y: 0,
+            width: 84,
+            height: 174,
+            isActive: true,
+        };
+        const base = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            occlusionRegions: [regionA, regionB],
+        });
+        const reordered = {...base, occlusionRegions: [regionB, regionA]};
+        expect(duoLayoutStatesEqual(base, reordered)).toBe(true);
+    });
+
     it('should detect when the tab bar pose edge changes', () => {
         const base = state({
             width: 669,

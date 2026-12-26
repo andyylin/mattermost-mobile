@@ -12,14 +12,15 @@ export const useShowMoreAnimatedStyle = (height: number|undefined, maxHeight: nu
         }
 
         if (!open) {
-            const value = height ? withTiming(maxHeight, {duration: 300}) : withTiming(maxHeight, {duration: 300});
+            const value = withTiming(maxHeight, {duration: 300});
             return {
                 maxHeight: value,
             };
         }
 
+        // Avoid restarting the expand animation when window height jitters while open.
         return {
-            maxHeight: withTiming(height, {duration: 300}),
+            maxHeight: height ?? maxHeight,
         };
     }, [height, maxHeight, open]);
 };

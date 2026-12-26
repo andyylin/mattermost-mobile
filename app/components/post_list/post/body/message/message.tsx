@@ -3,13 +3,14 @@
 
 import React, {useMemo} from 'react';
 import {useIntl} from 'react-intl';
-import {ScrollView, useWindowDimensions, View} from 'react-native';
+import {ScrollView, View} from 'react-native';
 import Animated from 'react-native-reanimated';
 
 import Markdown from '@components/markdown';
 import {isChannelMentions} from '@components/markdown/channel_mention/channel_mention';
 import {Screens} from '@constants';
 import {usePostConfig} from '@context/post_config';
+import {useWindowDimensions} from '@hooks/device';
 import {usePostMessageShowMore} from '@hooks/post_message_show_more';
 import {useShowMoreAnimatedStyle} from '@hooks/show_more';
 import {getPostTranslatedMessage, getPostTranslation, isFromBot, isFromPlugin, isFromWebhook, isPostEphemeral} from '@utils/post';

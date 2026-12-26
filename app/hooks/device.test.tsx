@@ -17,6 +17,7 @@ import {
     useSplitView,
     useKeyboardOverlap,
     testSetUtilsEmitter,
+    windowDimensionsEqual,
 } from './device';
 
 jest.mock('react-native/Libraries/Utilities/Platform', () => ({
@@ -81,6 +82,17 @@ describe('device hooks', () => {
             });
 
             expect(result.current).toEqual({height: 1000, width: 800});
+        });
+
+        it('should ignore DimensionsChanged when the rounded size is unchanged', () => {
+            const {result} = renderHook(() => useWindowDimensions());
+
+            act(() => {
+                mockEmitter.addListener.mock.calls[0][1]({height: 800.4, width: 600.2});
+            });
+
+            expect(windowDimensionsEqual(result.current, {height: 800, width: 600})).toBe(true);
+            expect(result.current).toEqual({height: 800, width: 600});
         });
     });
 

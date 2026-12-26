@@ -202,9 +202,22 @@ import UIKit
       return true
   }
 
+  private static func occlusionRegionSortKey(_ region: [String: Any]) -> String {
+      let keys = ["x", "y", "width", "height"]
+      return keys.map { key in
+          String(roundedDimension(region[key]))
+      }.joined(separator: ",")
+  }
+
+  private static func sortedOcclusionRegions(_ regions: [[String: Any]]) -> [[String: Any]] {
+      regions.sorted { lhs, rhs in
+          occlusionRegionSortKey(lhs) < occlusionRegionSortKey(rhs)
+      }
+  }
+
   private static func areOcclusionRegionsEqual(_ lhs: Any?, _ rhs: Any?) -> Bool {
-      let left = (lhs as? [[String: Any]]) ?? []
-      let right = (rhs as? [[String: Any]]) ?? []
+      let left = sortedOcclusionRegions((lhs as? [[String: Any]]) ?? [])
+      let right = sortedOcclusionRegions((rhs as? [[String: Any]]) ?? [])
       if left.count != right.count {
           return false
       }

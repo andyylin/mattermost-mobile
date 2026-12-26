@@ -6,6 +6,8 @@ import React
     @objc private var hasRegisteredLoad = false
     private var debounceWorkItem: DispatchWorkItem?
     private var lastPublishedDuoLayoutPayload: [String: Any]?
+    private var lastPublishedRoundedWidth: Int?
+    private var lastPublishedRoundedHeight: Int?
     private var lastSideTabBarPoseEdge: String?
     private weak var observedWindow: UIWindow?
     private weak var observedRootView: UIView?
@@ -98,14 +100,42 @@ import React
             width = bounds.width
             height = bounds.height
 
-            isSplitView(screen: screen, bounds: bounds)
-            if let window = currentWindow() {
-                publishDuoLayout(for: window)
-            }
-            
-            if width == 0 || height == 0 {
+            let roundedWidth = Int(width.rounded())
+            let roundedHeight = Int(height.rounded())
+
+            if roundedWidth == 0 || roundedHeight == 0 {
                 return
             }
+
+            guard let window = currentWindow() else { return }
+            let layoutPayload = DuoLayoutManager.layoutPayload(for: window)
+            let dimensionsUnchanged = lastPublishedRoundedWidth == roundedWidth &&
+                lastPublishedRoundedHeight == roundedHeight
+            let layoutUnchanged: Bool
+            if let lastPublishedDuoLayoutPayload {
+                layoutUnchanged = DuoLayoutManager.isLayoutPayloadEqual(lastPublishedDuoLayoutPayload, layoutPayload)
+            } else {
+                layoutUnchanged = false
+            }
+
+            if dimensionsUnchanged && layoutUnchanged {
+                return
+            }
+
+            if !dimensionsUnchanged {
+                isSplitView(screen: screen, bounds: bounds)
+            }
+
+            if !layoutUnchanged {
+                publishDuoLayout(payload: layoutPayload)
+            }
+
+            if dimensionsUnchanged {
+                return
+            }
+
+            lastPublishedRoundedWidth = roundedWidth
+            lastPublishedRoundedHeight = roundedHeight
             delegate?.sendEvent(name: "DimensionsChanged", result: [
                 "width": width,
                 "height": height
@@ -191,7 +221,10 @@ import React
     }
 
     private func publishDuoLayout(for window: UIWindow) {
-        let payload = DuoLayoutManager.layoutPayload(for: window)
+        publishDuoLayout(payload: DuoLayoutManager.layoutPayload(for: window))
+    }
+
+    private func publishDuoLayout(payload: [String: Any]) {
         if let lastPublishedDuoLayoutPayload,
            DuoLayoutManager.isLayoutPayloadEqual(lastPublishedDuoLayoutPayload, payload) {
             return

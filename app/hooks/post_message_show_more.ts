@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {useCallback, useState} from 'react';
+import {useCallback, useEffect, useState} from 'react';
 import {type LayoutChangeEvent} from 'react-native';
 
 const expandedByPostId = new Map<string, boolean>();
@@ -49,6 +49,11 @@ type PostMessageShowMoreState = {
 export function usePostMessageShowMore(postId: string, maxHeight: number): PostMessageShowMoreState {
     const [open, setOpenState] = useState(() => expandedByPostId.get(postId) ?? false);
     const [height, setHeightState] = useState<number | undefined>(() => contentHeightByPostId.get(postId));
+
+    useEffect(() => {
+        setOpenState(expandedByPostId.get(postId) ?? false);
+        setHeightState(contentHeightByPostId.get(postId));
+    }, [postId]);
 
     const setOpen = useCallback((next: boolean) => {
         expandedByPostId.set(postId, next);

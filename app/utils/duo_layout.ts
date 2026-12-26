@@ -336,12 +336,30 @@ function divisionsEqual(lhs: DuoDivisionRegion | null, rhs: DuoDivisionRegion | 
         lhs.isActive === rhs.isActive;
 }
 
+function occlusionRegionSortKey(region: DuoOcclusionRegion): string {
+    return [
+        roundLayoutDimension(region.x),
+        roundLayoutDimension(region.y),
+        roundLayoutDimension(region.width),
+        roundLayoutDimension(region.height),
+        region.isActive ? '1' : '0',
+    ].join(',');
+}
+
+function sortOcclusionRegions(regions: readonly DuoOcclusionRegion[]): DuoOcclusionRegion[] {
+    return [...regions].sort((lhs, rhs) =>
+        occlusionRegionSortKey(lhs).localeCompare(occlusionRegionSortKey(rhs)),
+    );
+}
+
 function occlusionRegionsEqual(lhs: readonly DuoOcclusionRegion[], rhs: readonly DuoOcclusionRegion[]): boolean {
-    if (lhs.length !== rhs.length) {
+    const left = sortOcclusionRegions(lhs);
+    const right = sortOcclusionRegions(rhs);
+    if (left.length !== right.length) {
         return false;
     }
-    for (let index = 0; index < lhs.length; index += 1) {
-        if (!divisionsEqual(lhs[index], rhs[index])) {
+    for (let index = 0; index < left.length; index += 1) {
+        if (!divisionsEqual(left[index], right[index])) {
             return false;
         }
     }

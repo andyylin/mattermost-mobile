@@ -54,6 +54,29 @@ describe('show-more', () => {
         expect(result.current.height).toBe(500);
     });
 
+    it('should restore expanded state when the hook is recycled onto another post id', () => {
+        const expandedPostId = 'post-expanded';
+        const otherPostId = 'post-collapsed';
+
+        const {result: expanded} = renderHook(() => usePostMessageShowMore(expandedPostId, 300));
+        act(() => {
+            expanded.current.onLayout(layoutEvent(500));
+            expanded.current.toggleOpen();
+        });
+
+        const {result, rerender} = renderHook(
+            ({id}) => usePostMessageShowMore(id, 300),
+            {initialProps: {id: otherPostId}},
+        );
+
+        expect(result.current.open).toBe(false);
+
+        rerender({id: expandedPostId});
+
+        expect(result.current.open).toBe(true);
+        expect(result.current.height).toBe(500);
+    });
+
     it('should restore expanded state after remount', () => {
         const {result, unmount} = renderHook(() => usePostMessageShowMore(postId, 300));
 
