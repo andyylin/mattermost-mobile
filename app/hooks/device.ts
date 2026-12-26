@@ -3,12 +3,11 @@
 
 import RNUtils, {type WindowDimensions} from '@mattermost/rnutils';
 import React, {useContext, useEffect, useRef, useState} from 'react';
-import {AppState, Keyboard, NativeEventEmitter, Platform} from 'react-native';
+import {AppState, Keyboard, Platform} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {DeviceContext} from '@context/device';
-
-let utilsEmitter = new NativeEventEmitter(RNUtils);
+import {getRnUtilsEmitter, testSetRnUtilsEmitter} from '@utils/rnutils_emitter';
 
 export function roundWindowDimension(value: number): number {
     return Math.round(value);
@@ -22,8 +21,8 @@ export function windowDimensionsEqual(
         roundWindowDimension(lhs.height) === roundWindowDimension(rhs.height);
 }
 
-export function testSetUtilsEmitter(emitter: NativeEventEmitter) {
-    utilsEmitter = emitter;
+export function testSetUtilsEmitter(emitter: Parameters<typeof testSetRnUtilsEmitter>[0]) {
+    testSetRnUtilsEmitter(emitter);
 }
 
 export function useSplitView() {
@@ -58,7 +57,7 @@ export function useWindowDimensions() {
             dimensionsRef.current = window;
             setDimensions(window);
         };
-        const listener = utilsEmitter.addListener('DimensionsChanged', onDimensionsChanged);
+        const listener = getRnUtilsEmitter().addListener('DimensionsChanged', onDimensionsChanged);
 
         return () => listener.remove();
     }, []);

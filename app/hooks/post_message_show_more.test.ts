@@ -34,6 +34,32 @@ describe('show-more', () => {
         clearPostMessageShowMoreStateForTests();
     });
 
+    it('should keep maxHeight stable while expanded when window height noise rounds to the same value', () => {
+        const windowHeights = Array.from({length: 40}, (_, index) => 951 + ((index % 10) * 0.05));
+        const {result, rerender} = renderHook(
+            ({windowHeight}) => {
+                const maxHeight = Math.round((windowHeight * 0.5) + 54);
+                return usePostMessageShowMore(postId, maxHeight);
+            },
+            {initialProps: {windowHeight: 951}},
+        );
+
+        act(() => {
+            result.current.onLayout(layoutEvent(1200));
+            result.current.toggleOpen();
+        });
+
+        act(() => {
+            for (const windowHeight of windowHeights) {
+                rerender({windowHeight});
+            }
+        });
+
+        expect(result.current.open).toBe(true);
+        expect(result.current.height).toBe(1200);
+        expect(isPostMessageExpandedForTests(postId)).toBe(true);
+    });
+
     it('should stay expanded when maxHeight changes like a Duo layout update', () => {
         const {result, rerender} = renderHook(
             ({maxHeight}) => usePostMessageShowMore(postId, maxHeight),

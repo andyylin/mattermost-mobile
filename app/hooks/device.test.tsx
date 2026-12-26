@@ -94,6 +94,29 @@ describe('device hooks', () => {
             expect(windowDimensionsEqual(result.current, {height: 800, width: 600})).toBe(true);
             expect(result.current).toEqual({height: 800, width: 600});
         });
+
+        it('should not set state when DimensionsChanged repeats with the same rounded size', () => {
+            let renderCount = 0;
+            const {result} = renderHook(() => {
+                renderCount += 1;
+                return useWindowDimensions();
+            });
+            const onDimensionsChanged = mockEmitter.addListener.mock.calls[0][1];
+            const stableReference = result.current;
+
+            act(() => {
+                for (let index = 0; index < 35; index += 1) {
+                    onDimensionsChanged({
+                        width: 600 + ((index % 7) * 0.08),
+                        height: 800 - ((index % 5) * 0.06),
+                    });
+                }
+            });
+
+            expect(result.current).toBe(stableReference);
+            expect(result.current).toEqual({height: 800, width: 600});
+            expect(renderCount).toBe(1);
+        });
     });
 
     describe('useSplitView', () => {

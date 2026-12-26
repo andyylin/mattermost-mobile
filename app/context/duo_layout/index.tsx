@@ -3,16 +3,15 @@
 
 import RNUtils, {type DuoLayoutState} from '@mattermost/rnutils';
 import React, {createContext, useContext, useEffect, useMemo, useState} from 'react';
-import {Dimensions, NativeEventEmitter, Platform} from 'react-native';
+import {Dimensions, Platform} from 'react-native';
 
 import {duoLayoutStatesEqual, normalizeDuoLayoutState, resolveDuoLayoutMode, type DuoLayoutMode as DuoLayoutModeType} from '@utils/duo_layout';
+import {getRnUtilsEmitter} from '@utils/rnutils_emitter';
 
 type DuoLayoutContextValue = {
     state: DuoLayoutState;
     mode: DuoLayoutModeType;
 };
-
-const utilsEmitter = new NativeEventEmitter(RNUtils);
 
 let cachedState = normalizeDuoLayoutState(
     Platform.OS === 'ios' ? RNUtils.getDuoLayoutState() : RNUtils.getDuoLayoutState(),
@@ -46,7 +45,7 @@ const DuoLayoutProvider = ({children}: Props) => {
             });
         };
 
-        const listener = utilsEmitter.addListener('DuoLayoutChanged', applyLayout);
+        const listener = getRnUtilsEmitter().addListener('DuoLayoutChanged', applyLayout);
         const dimensions = Dimensions.addEventListener('change', () => {
             if (Platform.OS !== 'ios') {
                 return;
