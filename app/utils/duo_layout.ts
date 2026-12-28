@@ -367,6 +367,12 @@ export function usesDuoSystemTabBar(state: DuoLayoutState): boolean {
     return mode === DuoLayoutMode.PortraitFoldStack || mode === DuoLayoutMode.SideBySide;
 }
 
+/** Inner-portrait bottom-dock top edge on iPhone Duo (669×951 pose); used in layout regression tests. */
+export const DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y = 868;
+
+/** Allowed gap between the composer bottom and the top of the bottom glass dock (pt). */
+export const DUO_COMPOSER_DOCK_MAX_GAP_PT = 0;
+
 /**
  * Bottom clearance for the message composer when UIKit shows the Liquid Glass tab bar
  * along the bottom edge (inner portrait). Includes home-indicator safe area below the bar.
@@ -378,8 +384,38 @@ export function resolveDuoComposerBottomTabBarInset(state: DuoLayoutState, runti
     if (!isDuoInnerPortraitLayout(state)) {
         return 0;
     }
-    const nativeBottom = state.safeAreaInsets?.bottom ?? 0;
-    return BOTTOM_TAB_HEIGHT + Math.max(nativeBottom, runtimeSafeAreaBottom);
+    const safeBottom = Math.max(state.safeAreaInsets?.bottom ?? 0, runtimeSafeAreaBottom);
+    if (safeBottom >= BOTTOM_TAB_HEIGHT) {
+        return safeBottom;
+    }
+    return BOTTOM_TAB_HEIGHT + safeBottom;
+}
+
+export function measureDuoComposerDockGap(composerBottomY: number, dockTopY: number): number {
+    return Math.max(0, dockTopY - composerBottomY);
+}
+
+/** Inverted post list `marginTop`: composer height plus bottom-dock clearance so thread text stops above the composer. */
+export function resolveDuoInvertedPostListMarginTop(postInputContainerHeight: number, composerBottomTabBarInset: number): number {
+    if (composerBottomTabBarInset <= 0) {
+        return postInputContainerHeight;
+    }
+    return postInputContainerHeight + composerBottomTabBarInset;
+}
+
+/**
+ * True when list margin omits the dock inset, so messages would render between the composer and the dock.
+ */
+export function duoThreadMessageWouldShowBelowComposer(params: {
+    windowHeight: number;
+    postInputContainerHeight: number;
+    composerBottomTabBarInset: number;
+    composerTopY: number;
+}): boolean {
+    const effectiveInset = params.composerBottomTabBarInset > 0 ? params.composerBottomTabBarInset : 0;
+    const listMarginTop = resolveDuoInvertedPostListMarginTop(params.postInputContainerHeight, effectiveInset);
+    const visibleMessageFloorY = params.windowHeight - listMarginTop;
+    return visibleMessageFloorY > params.composerTopY;
 }
 
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {

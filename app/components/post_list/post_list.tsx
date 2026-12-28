@@ -22,7 +22,9 @@ import {useKeyboardState} from '@context/keyboard_state';
 import {PostConfigProvider} from '@context/post_config';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useDuoComposerBottomTabBarInset} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
+import {resolveDuoInvertedPostListMarginTop} from '@utils/duo_layout';
 import {useClearViewableItemsOnUnmount} from '@hooks/in_viewport';
 import {useInputAccessoryViewGesture} from '@hooks/use_input_accessory_view_gesture';
 import PostListPerformance from '@utils/performance/post_list_performance';
@@ -127,6 +129,7 @@ const PostList = ({
     const {panGesture: emojiPickerGesture} = useInputAccessoryViewGesture();
     const insets = useSafeAreaInsets();
     const defaultHeaderHeight = useDefaultHeaderHeight();
+    const duoComposerBottomTabBarInset = useDuoComposerBottomTabBarInset();
 
     // Derive values from currentUser
     const currentUserId = currentUser.id;
@@ -182,8 +185,14 @@ const PostList = ({
     const [showScrollToEndBtn, setShowScrollToEndBtn] = useState(false);
     const [lastPostId, setLastPostId] = useState<string | undefined>(firstIdInPosts);
 
-    const [progressViewOffset, setProgressViewOffset] = useState(postInputContainerHeight);
+    const [progressViewOffset, setProgressViewOffset] = useState(
+        postInputContainerHeight + duoComposerBottomTabBarInset,
+    );
     const theme = useTheme();
+
+    useEffect(() => {
+        setProgressViewOffset(postInputContainerHeight + duoComposerBottomTabBarInset);
+    }, [duoComposerBottomTabBarInset, postInputContainerHeight]);
 
     // Cancel a pending viewport write so it can't re-add the entry the hook below clears on unmount
     useEffect(() => () => {
@@ -205,11 +214,11 @@ const PostList = ({
             if (!isAndroid && (kbState === KeyboardState.CLOSED || kbState === KeyboardState.OPEN)) {
                 const translateY = postInputTranslateY.value;
                 const containerHeight = postInputContainerHeightShared.value;
-                const offset = containerHeight + translateY;
+                const offset = containerHeight + translateY + duoComposerBottomTabBarInset;
                 scheduleOnRN(setProgressViewOffset, offset);
             }
         },
-        [],
+        [duoComposerBottomTabBarInset],
     );
 
     // Progressive loading: start with 10 items, then add the rest after initial render
@@ -525,8 +534,8 @@ const PostList = ({
     }, [orderedPosts, highlightedId]);
 
     const contentContainerStyleWithMargin = useMemo(() => ({
-        marginTop: location === Screens.PERMALINK ? 0 : postInputContainerHeight,
-    }), [location, postInputContainerHeight]);
+        marginTop: location === Screens.PERMALINK ? 0 : resolveDuoInvertedPostListMarginTop(postInputContainerHeight, duoComposerBottomTabBarInset),
+    }), [duoComposerBottomTabBarInset, location, postInputContainerHeight]);
 
     const animatedProps = useAnimatedProps(
         () => {

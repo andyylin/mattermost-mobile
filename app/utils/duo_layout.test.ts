@@ -5,7 +5,7 @@ import {type DuoLayoutState} from '@mattermost/rnutils';
 
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 
-import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, isDuoOuterCompactWindow, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, DUO_COMPOSER_DOCK_MAX_GAP_PT, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, duoThreadMessageWouldShowBelowComposer, isDuoOuterCompactWindow, measureDuoComposerDockGap, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoInvertedPostListMarginTop, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -429,6 +429,57 @@ describe('resolveChannelListTabletWidth', () => {
     });
 });
 
+describe('duo composer dock gap', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        safeAreaInsets: {top: 0, left: 0, right: 0, bottom: 31},
+    });
+    const runtimeSafeBottom = 31;
+    const composerHeight = 95;
+    const composerBottomTabBarInset = resolveDuoComposerBottomTabBarInset(openInnerPortrait, runtimeSafeBottom);
+
+    it('should match the observed inner-portrait dock top for this pose', () => {
+        expect(openInnerPortrait.height - composerBottomTabBarInset).toBe(DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y);
+    });
+
+    it('should leave no gap between the composer bottom and the dock top', () => {
+        const composerBottomY = openInnerPortrait.height - composerBottomTabBarInset;
+        expect(measureDuoComposerDockGap(composerBottomY, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y)).
+            toBeLessThanOrEqual(DUO_COMPOSER_DOCK_MAX_GAP_PT);
+    });
+
+    it('should fail when an extra tab bar height inflates the composer lift', () => {
+        const inflatedComposerBottomY = openInnerPortrait.height - (composerBottomTabBarInset + BOTTOM_TAB_HEIGHT);
+        expect(measureDuoComposerDockGap(inflatedComposerBottomY, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y)).
+            toBeGreaterThan(DUO_COMPOSER_DOCK_MAX_GAP_PT);
+    });
+
+    it('should keep inverted thread text from drawing between the composer and the dock', () => {
+        const composerBottomY = openInnerPortrait.height - composerBottomTabBarInset;
+        const composerTopY = composerBottomY - composerHeight;
+
+        expect(duoThreadMessageWouldShowBelowComposer({
+            windowHeight: openInnerPortrait.height,
+            postInputContainerHeight: composerHeight,
+            composerBottomTabBarInset,
+            composerTopY,
+        })).toBe(false);
+
+        expect(resolveDuoInvertedPostListMarginTop(composerHeight, composerBottomTabBarInset)).
+            toBe(composerHeight + composerBottomTabBarInset);
+
+        expect(duoThreadMessageWouldShowBelowComposer({
+            windowHeight: openInnerPortrait.height,
+            postInputContainerHeight: composerHeight,
+            composerBottomTabBarInset: 0,
+            composerTopY,
+        })).toBe(true);
+    });
+});
+
 describe('resolveDuoComposerBottomTabBarInset', () => {
     it('should clear the Liquid Glass bottom dock on open inner portrait', () => {
         const openInnerPortrait = state({
@@ -439,10 +490,15 @@ describe('resolveDuoComposerBottomTabBarInset', () => {
         });
         expect(resolveDuoComposerBottomTabBarInset(openInnerPortrait)).toBe(BOTTOM_TAB_HEIGHT);
         expect(resolveDuoComposerBottomTabBarInset(openInnerPortrait, 31)).toBe(BOTTOM_TAB_HEIGHT + 31);
+        expect(resolveDuoComposerBottomTabBarInset(openInnerPortrait, 83)).toBe(83);
         expect(resolveDuoComposerBottomTabBarInset(state({
             ...openInnerPortrait,
             safeAreaInsets: {top: 0, left: 0, right: 0, bottom: 34},
         }), 0)).toBe(BOTTOM_TAB_HEIGHT + 34);
+        expect(resolveDuoComposerBottomTabBarInset(state({
+            ...openInnerPortrait,
+            safeAreaInsets: {top: 0, left: 0, right: 0, bottom: 83},
+        }), 0)).toBe(83);
     });
 
     it('should not add bottom inset when the dock is on the side', () => {
