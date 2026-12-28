@@ -5,7 +5,7 @@ import {type DuoLayoutState} from '@mattermost/rnutils';
 
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 
-import {DuoLayoutMode, DUO_COMPOSER_DOCK_MAX_GAP_PT, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, duoThreadMessageWouldShowBelowComposer, isDuoOuterCompactWindow, measureDuoComposerDockGap, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoInvertedPostListMarginTop, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, DUO_COMPOSER_DOCK_MAX_GAP_PT, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, duoScrollIndicatorExtendsBelowComposer, duoThreadMessageWouldShowBelowComposer, isDuoOuterCompactWindow, measureDuoComposerDockGap, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoInvertedPostListMarginTop, resolveDuoInvertedPostListScrollIndicatorBottomInset, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -455,6 +455,30 @@ describe('duo composer dock gap', () => {
         const inflatedComposerBottomY = openInnerPortrait.height - (composerBottomTabBarInset + BOTTOM_TAB_HEIGHT);
         expect(measureDuoComposerDockGap(inflatedComposerBottomY, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y)).
             toBeGreaterThan(DUO_COMPOSER_DOCK_MAX_GAP_PT);
+    });
+
+    it('should inset the scroll indicator to the composer top on inner portrait', () => {
+        const composerBottomY = openInnerPortrait.height - composerBottomTabBarInset;
+        const composerTopY = composerBottomY - composerHeight;
+        const indicatorBottomInset = resolveDuoInvertedPostListScrollIndicatorBottomInset(
+            composerHeight,
+            composerBottomTabBarInset,
+            0,
+        );
+
+        expect(indicatorBottomInset).toBe(resolveDuoInvertedPostListMarginTop(composerHeight, composerBottomTabBarInset));
+        expect(duoScrollIndicatorExtendsBelowComposer({
+            windowHeight: openInnerPortrait.height,
+            scrollIndicatorBottomInset: indicatorBottomInset,
+            composerTopY,
+        })).toBe(false);
+
+        const composerOnlyInset = resolveDuoInvertedPostListScrollIndicatorBottomInset(composerHeight, 0, 0);
+        expect(duoScrollIndicatorExtendsBelowComposer({
+            windowHeight: openInnerPortrait.height,
+            scrollIndicatorBottomInset: composerOnlyInset,
+            composerTopY,
+        })).toBe(true);
     });
 
     it('should keep inverted thread text from drawing between the composer and the dock', () => {

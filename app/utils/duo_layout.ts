@@ -418,6 +418,26 @@ export function duoThreadMessageWouldShowBelowComposer(params: {
     return visibleMessageFloorY > params.composerTopY;
 }
 
+/** iOS `scrollIndicatorInsets.bottom` matching inverted list chrome (composer + optional dock + keyboard lift). */
+export function resolveDuoInvertedPostListScrollIndicatorBottomInset(
+    postInputContainerHeight: number,
+    composerBottomTabBarInset: number,
+    keyboardTranslateY = 0,
+): number {
+    const chromeBottom = resolveDuoInvertedPostListMarginTop(postInputContainerHeight, composerBottomTabBarInset);
+    return chromeBottom + Math.max(keyboardTranslateY, 0);
+}
+
+/** True when the vertical scroll indicator would draw below the composer top edge. */
+export function duoScrollIndicatorExtendsBelowComposer(params: {
+    windowHeight: number;
+    scrollIndicatorBottomInset: number;
+    composerTopY: number;
+}): boolean {
+    const indicatorBottomY = params.windowHeight - params.scrollIndicatorBottomInset;
+    return indicatorBottomY > params.composerTopY;
+}
+
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {
     const division = state.division;
     if (!division?.isActive || division.height <= 0) {

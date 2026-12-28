@@ -24,9 +24,9 @@ import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import {useDuoComposerBottomTabBarInset} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
-import {resolveDuoInvertedPostListMarginTop} from '@utils/duo_layout';
 import {useClearViewableItemsOnUnmount} from '@hooks/in_viewport';
 import {useInputAccessoryViewGesture} from '@hooks/use_input_accessory_view_gesture';
+import {resolveDuoInvertedPostListMarginTop} from '@utils/duo_layout';
 import PostListPerformance from '@utils/performance/post_list_performance';
 import {getDateForDateLine, preparePostList} from '@utils/post_list';
 import {emitPostsInViewport} from '@utils/post_list/viewport';
@@ -533,19 +533,39 @@ const PostList = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [orderedPosts, highlightedId]);
 
+    const listChromeBottomInset = useMemo(
+        () => resolveDuoInvertedPostListMarginTop(postInputContainerHeight, duoComposerBottomTabBarInset),
+        [duoComposerBottomTabBarInset, postInputContainerHeight],
+    );
+
     const contentContainerStyleWithMargin = useMemo(() => ({
-        marginTop: location === Screens.PERMALINK ? 0 : resolveDuoInvertedPostListMarginTop(postInputContainerHeight, duoComposerBottomTabBarInset),
-    }), [duoComposerBottomTabBarInset, location, postInputContainerHeight]);
+        marginTop: location === Screens.PERMALINK ? 0 : listChromeBottomInset,
+    }), [listChromeBottomInset, location]);
 
     const animatedProps = useAnimatedProps(
         () => {
+            'worklet';
+            const keyboardLift = Math.max(postInputTranslateY.value, 0);
+            const composerHeight = postInputContainerHeightShared.value;
+            const chromeBottom = duoComposerBottomTabBarInset > 0 ?
+                composerHeight + duoComposerBottomTabBarInset :
+                composerHeight;
+            const scrollIndicatorBottom = chromeBottom + keyboardLift;
             return {
                 contentInset: {
-                    top: Math.max(postInputTranslateY.value, 0),
+                    top: keyboardLift,
                 },
+                ...(isAndroid ? {} : {
+                    scrollIndicatorInsets: {
+                        bottom: scrollIndicatorBottom,
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                    },
+                }),
             };
         },
-        [],
+        [duoComposerBottomTabBarInset],
     );
 
     const androidExtra = useAnimatedStyle(() => {
