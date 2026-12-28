@@ -15,7 +15,9 @@ import RoundedHeaderContext from '@components/rounded_header_context';
 import {Screens} from '@constants';
 import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
 import useDidUpdate from '@hooks/did_update';
-import {useMasterDetailLayout} from '@hooks/duo_layout';
+import {useDuoMessageColumnHorizontalInsets} from '@hooks/duo_corner_inset';
+import {useDuoLayoutState, useMasterDetailLayout} from '@hooks/duo_layout';
+import {usesDuoMessageColumnHorizontalInsets} from '@utils/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {navigateBack} from '@screens/navigation';
 import EphemeralStore from '@store/ephemeral_store';
@@ -55,7 +57,7 @@ const styles = StyleSheet.create({
     splitRoot: {overflow: 'visible'},
 });
 
-const safeAreaViewEdges: Edge[] = ['left', 'right', 'bottom'];
+const defaultSafeAreaViewEdges: Edge[] = ['left', 'right', 'bottom'];
 
 const Thread = ({
     isCRTEnabled,
@@ -74,8 +76,31 @@ const Thread = ({
     const isVisible = useIsFocused();
     const intl = useIntl();
     const masterDetail = useMasterDetailLayout();
+    const duoLayout = useDuoLayoutState();
+    const messageColumnInsets = useDuoMessageColumnHorizontalInsets();
     const defaultHeight = useDefaultHeaderHeight();
     const embeddedInSplit = Boolean(masterDetail && isTabletView);
+
+    const safeAreaViewEdges: Edge[] = useMemo(() => {
+        if (embeddedInSplit) {
+            if (usesDuoMessageColumnHorizontalInsets(duoLayout)) {
+                return [];
+            }
+            return ['left', 'right'];
+        }
+        return defaultSafeAreaViewEdges;
+    }, [duoLayout, embeddedInSplit]);
+
+    const messageColumnInsetStyle = useMemo(() => {
+        if (!embeddedInSplit) {
+            return null;
+        }
+        const {leading, trailing} = messageColumnInsets;
+        if (leading <= 0 && trailing <= 0) {
+            return null;
+        }
+        return {paddingLeft: leading, paddingRight: trailing};
+    }, [embeddedInSplit, messageColumnInsets]);
 
     const onBackPress = useCallback(() => {
         navigateBack();
@@ -151,7 +176,7 @@ const Thread = ({
 
     return (
         <SafeAreaView
-            style={[styles.flex, embeddedInSplit && styles.splitRoot]}
+            style={[styles.flex, embeddedInSplit && styles.splitRoot, messageColumnInsetStyle]}
             edges={safeAreaViewEdges}
             testID='thread.screen'
             onLayout={onLayout}

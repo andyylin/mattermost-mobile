@@ -3,7 +3,7 @@
 
 import {type DuoLayoutState} from '@mattermost/rnutils';
 
-import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, isDuoOuterCompactWindow, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoLayoutMode, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, isDuoOuterCompactWindow, resolveChannelListTabletWidth, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -333,6 +333,73 @@ describe('resolveDuoHeaderTrailingInset', () => {
         });
         expect(resolveDuoHeaderTrailingInset(innerPortrait)).toBe(0);
         expect(resolveDuoHeaderTrailingInset(landscape)).toBe(0);
+    });
+});
+
+describe('resolveDuoMessageColumnHorizontalInsets', () => {
+    it('should inset both edges in landscape when the side tab pill is on the trailing edge', () => {
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 12, bottom: 21, right: 59},
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 12, trailing: 59});
+        expect(usesDuoMessageColumnHorizontalInsets(landscape)).toBe(true);
+    });
+
+    it('should inset the leading edge when the pill sits on the leading edge', () => {
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'leading',
+            safeAreaInsets: {top: 0, left: 59, bottom: 21, right: 12},
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 59, trailing: 12});
+    });
+
+    it('should respect trailing occlusion regions beyond the reported safe area', () => {
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 21, right: 48},
+            occlusionRegions: [{
+                x: 884,
+                y: 200,
+                width: 72,
+                height: 360,
+                isActive: true,
+            }],
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 0, trailing: 72});
+    });
+
+    it('should skip message column insets on inner portrait and bottom dock', () => {
+        const innerPortrait = state({
+            width: 669,
+            height: 951,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'unspecified',
+            safeAreaInsets: {top: 82, left: 0, bottom: 34, right: 0},
+        });
+        const portraitSideDock = state({
+            width: 466,
+            height: 678,
+            horizontalSizeClass: 'compact',
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 34, right: 84},
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(innerPortrait)).toEqual({leading: 0, trailing: 0});
+        expect(resolveDuoMessageColumnHorizontalInsets(portraitSideDock)).toEqual({leading: 0, trailing: 0});
+        expect(usesDuoMessageColumnHorizontalInsets(innerPortrait)).toBe(false);
     });
 });
 

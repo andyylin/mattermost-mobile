@@ -271,6 +271,63 @@ export function duoNavigationHeaderCornerControlClearsObstruction(
  * and a top-trailing control otherwise sits under that band.
  * Landscape and the inner portrait keep their existing header insets.
  */
+export type DuoMessageColumnHorizontalInsets = Readonly<{
+    leading: number;
+    trailing: number;
+}>;
+
+const EMPTY_MESSAGE_COLUMN_INSETS: DuoMessageColumnHorizontalInsets = {leading: 0, trailing: 0};
+
+function resolveDuoLandscapeSideOcclusionInset(state: DuoLayoutState, side: DuoHorizontalSide): number {
+    const width = state.width;
+    if (width <= 0) {
+        return 0;
+    }
+
+    let inset = side === 'trailing' ? (state.safeAreaInsets?.right ?? 0) : (state.safeAreaInsets?.left ?? 0);
+    const midpoint = width / 2;
+    for (const region of state.occlusionRegions ?? []) {
+        if (!region.isActive) {
+            continue;
+        }
+        const centerX = region.x + (region.width / 2);
+        const onSide = side === 'trailing' ? centerX >= midpoint : centerX < midpoint;
+        if (!onSide) {
+            continue;
+        }
+        if (side === 'trailing') {
+            inset = Math.max(inset, width - region.x);
+        } else {
+            inset = Math.max(inset, region.x + region.width);
+        }
+    }
+
+    return Math.max(0, inset);
+}
+
+/**
+ * Horizontal inset for the split detail message column in landscape when the system
+ * tab pill sits on an edge. Keeps post text inside the unobstructed band.
+ */
+export function resolveDuoMessageColumnHorizontalInsets(state: DuoLayoutState): DuoMessageColumnHorizontalInsets {
+    if (resolveTabBarPose(state) !== TabBarPose.Side) {
+        return EMPTY_MESSAGE_COLUMN_INSETS;
+    }
+    if (state.width <= 0 || state.width <= state.height) {
+        return EMPTY_MESSAGE_COLUMN_INSETS;
+    }
+
+    return {
+        leading: resolveDuoLandscapeSideOcclusionInset(state, 'leading'),
+        trailing: resolveDuoLandscapeSideOcclusionInset(state, 'trailing'),
+    };
+}
+
+export function usesDuoMessageColumnHorizontalInsets(state: DuoLayoutState): boolean {
+    const insets = resolveDuoMessageColumnHorizontalInsets(state);
+    return insets.leading > 0 || insets.trailing > 0;
+}
+
 export function resolveDuoHeaderTrailingInset(state: DuoLayoutState): number {
     if (resolveTabBarPose(state) !== TabBarPose.Side) {
         return 0;
