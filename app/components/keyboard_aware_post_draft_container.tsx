@@ -52,6 +52,11 @@ export const KeyboardAwarePostDraftContainer = ({
     } = useKeyboardState();
     const duoComposerBottomTabBarInset = useDuoComposerBottomTabBarInset();
 
+    const listClipStyle = duoComposerBottomTabBarInset > 0 ? {
+        marginBottom: duoComposerBottomTabBarInset,
+        overflow: 'hidden' as const,
+    } : undefined;
+
     const inputContainerAnimatedStyle = useAnimatedStyle(
         () => {
             return {
@@ -171,7 +176,7 @@ export const KeyboardAwarePostDraftContainer = ({
             enableSwipeToDismiss={false} // this applies only to Android
         >
             <View style={styles.gestureArea}>
-                <View style={containerStyle}>
+                <View style={[containerStyle, listClipStyle]}>
                     {renderList()}
                 </View>
                 <Animated.View

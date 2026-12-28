@@ -9,7 +9,7 @@ import {
     type DuoHorizontalSide,
     resolveDuoCornerControlInsetTop,
     resolveDuoHeaderTrailingInset,
-    resolveDuoHomeChannelListHeaderContentTop,
+    resolveDuoHomeChannelListCornerControlInsetTop,
     resolveDuoMessageColumnHorizontalInsets,
     resolveDuoNavigationHeaderCornerControlTop,
     type DuoMessageColumnHorizontalInsets,
@@ -39,8 +39,7 @@ export function useDuoHeaderTrailingInset(): number {
 export function useDuoHomeChannelListCornerInsetTop(side: DuoHorizontalSide): number {
     const state = useDuoLayoutState();
     const insets = useSafeAreaInsets();
-    const contentTop = resolveDuoHomeChannelListHeaderContentTop(insets.top, state);
-    return resolveDuoCornerControlInsetTop(state, side, contentTop);
+    return resolveDuoHomeChannelListCornerControlInsetTop(state, side, insets.top);
 }
 
 /** Leading/trailing padding for split detail message columns in landscape side-dock. */

@@ -177,6 +177,22 @@ export function resolveDuoHomeChannelListHeaderContentTop(safeAreaTop: number, s
 }
 
 /**
+ * Extra top inset for home sidebar header corner controls (+).
+ * Inner portrait keeps titles on the clock row; occlusion clearance is not applied as header band padding.
+ */
+export function resolveDuoHomeChannelListCornerControlInsetTop(
+    state: DuoLayoutState,
+    side: DuoHorizontalSide,
+    safeAreaTop: number,
+): number {
+    if (usesDuoInnerPortraitCornerInsets(state)) {
+        return 0;
+    }
+    const contentTop = resolveDuoHomeChannelListHeaderContentTop(safeAreaTop, state);
+    return resolveDuoCornerControlInsetTop(state, side, contentTop);
+}
+
+/**
  * Lower edge of the system-obstructed band at a screen corner (status bar, camera occlusions).
  * Uses native safe-area and UIView occlusion regions when present.
  */

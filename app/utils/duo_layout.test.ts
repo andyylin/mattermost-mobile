@@ -5,7 +5,7 @@ import {type DuoLayoutState} from '@mattermost/rnutils';
 
 import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 
-import {DuoLayoutMode, DUO_COMPOSER_DOCK_MAX_GAP_PT, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, duoScrollIndicatorExtendsBelowComposer, duoThreadMessageWouldShowBelowComposer, isDuoOuterCompactWindow, measureDuoComposerDockGap, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoInvertedPostListMarginTop, resolveDuoInvertedPostListScrollIndicatorBottomInset, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
+import {DuoLayoutMode, DUO_COMPOSER_DOCK_MAX_GAP_PT, DUO_INNER_PORTRAIT_BOTTOM_DOCK_TOP_Y, duoLayoutStatesEqual, duoNavigationHeaderCornerControlClearsObstruction, duoScrollIndicatorExtendsBelowComposer, duoThreadMessageWouldShowBelowComposer, isDuoOuterCompactWindow, measureDuoComposerDockGap, resolveChannelListTabletWidth, resolveDuoComposerBottomTabBarInset, resolveDuoCornerControlInsetTop, resolveDuoHeaderTrailingInset, resolveDuoHomeChannelListCornerControlInsetTop, resolveDuoInvertedPostListMarginTop, resolveDuoInvertedPostListScrollIndicatorBottomInset, resolveDuoLayoutMode, resolveDuoMessageColumnHorizontalInsets, resolveDuoNavigationHeaderCornerControlTop, resolveHomeSplitTopSpacerHeight, resolveObstructedDepthFromTop, resolveTabBarPose, resolveTabletSidebarBaseWidth, TabBarPose, usesDuoInnerPortraitCornerInsets, usesDuoMessageColumnHorizontalInsets, usesDuoSystemTabBar} from './duo_layout';
 
 function state(partial: Partial<DuoLayoutState> & Pick<DuoLayoutState, 'width' | 'height'>): DuoLayoutState {
     return {
@@ -270,6 +270,22 @@ describe('resolveDuoCornerControlInsetTop', () => {
         expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'trailing')).toBe(59);
         expect(resolveObstructedDepthFromTop(withCameraOcclusion, 'leading')).toBe(59);
         expect(resolveDuoCornerControlInsetTop(withCameraOcclusion, 'trailing', 8)).toBe(51);
+    });
+});
+
+describe('resolveDuoHomeChannelListCornerControlInsetTop', () => {
+    const openInnerPortrait = state({
+        width: 669,
+        height: 951,
+        horizontalSizeClass: 'regular',
+        hasDivisionCapability: true,
+        verticalBarEdge: 'unspecified',
+        safeAreaInsets: {top: 59, left: 0, bottom: 34, right: 0},
+    });
+
+    it('should not add band padding below titles on inner portrait bottom dock', () => {
+        expect(resolveDuoCornerControlInsetTop(openInnerPortrait, 'trailing', 18)).toBeGreaterThan(0);
+        expect(resolveDuoHomeChannelListCornerControlInsetTop(openInnerPortrait, 'trailing', 59)).toBe(0);
     });
 });
 
