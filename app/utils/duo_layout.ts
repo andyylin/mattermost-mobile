@@ -278,6 +278,9 @@ export type DuoMessageColumnHorizontalInsets = Readonly<{
 
 const EMPTY_MESSAGE_COLUMN_INSETS: DuoMessageColumnHorizontalInsets = {leading: 0, trailing: 0};
 
+/** Width of the Liquid Glass side tab capsule overlapping the message column in landscape. */
+export const DUO_LANDSCAPE_SIDE_TAB_PILL_RESERVE = 72;
+
 function resolveDuoLandscapeSideOcclusionInset(state: DuoLayoutState, side: DuoHorizontalSide): number {
     const width = state.width;
     if (width <= 0) {
@@ -290,19 +293,43 @@ function resolveDuoLandscapeSideOcclusionInset(state: DuoLayoutState, side: DuoH
         if (!region.isActive) {
             continue;
         }
+        const regionMaxX = region.x + region.width;
+        const touchesTrailingEdge = regionMaxX >= width - 1;
+        const touchesLeadingEdge = region.x <= 1;
         const centerX = region.x + (region.width / 2);
-        const onSide = side === 'trailing' ? centerX >= midpoint : centerX < midpoint;
+        const onSide = side === 'trailing'
+            ? (centerX >= midpoint || touchesTrailingEdge)
+            : (centerX < midpoint || touchesLeadingEdge);
         if (!onSide) {
             continue;
         }
         if (side === 'trailing') {
             inset = Math.max(inset, width - region.x);
         } else {
-            inset = Math.max(inset, region.x + region.width);
+            inset = Math.max(inset, regionMaxX);
         }
     }
 
+    const barEdge = state.verticalBarEdge ?? 'unspecified';
+    if (side === 'trailing' && (barEdge === 'trailing' || barEdge === 'unspecified')) {
+        inset = Math.max(inset, DUO_LANDSCAPE_SIDE_TAB_PILL_RESERVE);
+    } else if (side === 'leading' && barEdge === 'leading') {
+        inset = Math.max(inset, DUO_LANDSCAPE_SIDE_TAB_PILL_RESERVE);
+    }
+
     return Math.max(0, inset);
+}
+
+function usesDuoLandscapeSideTabMessageInsets(state: DuoLayoutState): boolean {
+    if (state.width <= 0 || state.width <= state.height) {
+        return false;
+    }
+    if (resolveTabBarPose(state) === TabBarPose.Side) {
+        return true;
+    }
+
+    // UIKit can place the dock on the edge while verticalBarEdge is still unspecified.
+    return state.horizontalSizeClass === 'regular' && usesDuoSystemTabBar(state);
 }
 
 /**
@@ -310,10 +337,7 @@ function resolveDuoLandscapeSideOcclusionInset(state: DuoLayoutState, side: DuoH
  * tab pill sits on an edge. Keeps post text inside the unobstructed band.
  */
 export function resolveDuoMessageColumnHorizontalInsets(state: DuoLayoutState): DuoMessageColumnHorizontalInsets {
-    if (resolveTabBarPose(state) !== TabBarPose.Side) {
-        return EMPTY_MESSAGE_COLUMN_INSETS;
-    }
-    if (state.width <= 0 || state.width <= state.height) {
+    if (!usesDuoLandscapeSideTabMessageInsets(state)) {
         return EMPTY_MESSAGE_COLUMN_INSETS;
     }
 

@@ -348,7 +348,7 @@ describe('resolveDuoMessageColumnHorizontalInsets', () => {
             verticalBarEdge: 'trailing',
             safeAreaInsets: {top: 0, left: 12, bottom: 21, right: 59},
         });
-        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 12, trailing: 59});
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 12, trailing: 72});
         expect(usesDuoMessageColumnHorizontalInsets(landscape)).toBe(true);
     });
 
@@ -361,7 +361,34 @@ describe('resolveDuoMessageColumnHorizontalInsets', () => {
             verticalBarEdge: 'leading',
             safeAreaInsets: {top: 0, left: 59, bottom: 21, right: 12},
         });
-        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 59, trailing: 12});
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 72, trailing: 12});
+    });
+
+    it('should reserve the side tab capsule width when landscape safe area understates the pill', () => {
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'trailing',
+            safeAreaInsets: {top: 0, left: 0, bottom: 21, right: 0},
+            occlusionRegions: [],
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 0, trailing: 72});
+    });
+
+    it('should inset the trailing message column when the side dock is visible but verticalBarEdge is unspecified', () => {
+        const landscape = state({
+            width: 956,
+            height: 640,
+            horizontalSizeClass: 'regular',
+            hasDivisionCapability: true,
+            verticalBarEdge: 'unspecified',
+            safeAreaInsets: {top: 0, left: 12, bottom: 21, right: 0},
+            occlusionRegions: [],
+        });
+        expect(resolveDuoMessageColumnHorizontalInsets(landscape)).toEqual({leading: 12, trailing: 72});
+        expect(usesDuoMessageColumnHorizontalInsets(landscape)).toBe(true);
     });
 
     it('should respect trailing occlusion regions beyond the reported safe area', () => {
