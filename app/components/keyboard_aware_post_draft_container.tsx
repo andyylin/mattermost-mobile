@@ -11,6 +11,7 @@ import CustomEmojiPicker from '@components/post_draft/custom_emoji_picker';
 import {Events} from '@constants';
 import {useKeyboardState} from '@context/keyboard_state';
 import useDidMount from '@hooks/did_mount';
+import {useDuoComposerBottomTabBarInset} from '@hooks/duo_layout';
 import {dismissKeyboard} from '@utils/keyboard';
 
 type Props = {
@@ -27,7 +28,6 @@ const styles = StyleSheet.create({
     },
     inputContainer: {
         position: 'absolute',
-        bottom: 0,
         left: 0,
         right: 0,
     },
@@ -49,6 +49,7 @@ export const KeyboardAwarePostDraftContainer = ({
         closeInputAccessoryView,
         listRef,
     } = useKeyboardState();
+    const duoComposerBottomTabBarInset = useDuoComposerBottomTabBarInset();
 
     const inputContainerAnimatedStyle = useAnimatedStyle(
         () => {
@@ -176,6 +177,7 @@ export const KeyboardAwarePostDraftContainer = ({
                     style={[
                         inputContainerAnimatedStyle,
                         styles.inputContainer,
+                        {bottom: duoComposerBottomTabBarInset},
                     ]}
                 >
                     <View onLayout={onLayout}>

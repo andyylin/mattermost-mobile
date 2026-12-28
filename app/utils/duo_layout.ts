@@ -3,7 +3,7 @@
 
 import {type DuoDivisionRegion, type DuoLayoutState, type DuoOcclusionRegion, type DuoSafeAreaInsets, type DuoSizeClass, type DuoVerticalBarEdge} from '@mattermost/rnutils';
 
-import {DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, DUO_INNER_PORTRAIT_STATUS_CLEARANCE, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
+import {BOTTOM_TAB_HEIGHT, DUO_INNER_PORTRAIT_SIDEBAR_WIDTH, DUO_INNER_PORTRAIT_STATUS_CLEARANCE, TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 
 export const DuoLayoutMode = {
     SingleColumn: 'singleColumn',
@@ -365,6 +365,21 @@ export function usesDuoSystemTabBar(state: DuoLayoutState): boolean {
     }
     const mode = resolveDuoLayoutMode(state);
     return mode === DuoLayoutMode.PortraitFoldStack || mode === DuoLayoutMode.SideBySide;
+}
+
+/**
+ * Bottom clearance for the message composer when UIKit shows the Liquid Glass tab bar
+ * along the bottom edge (inner portrait). Includes home-indicator safe area below the bar.
+ */
+export function resolveDuoComposerBottomTabBarInset(state: DuoLayoutState, runtimeSafeAreaBottom = 0): number {
+    if (resolveTabBarPose(state) !== TabBarPose.Bottom) {
+        return 0;
+    }
+    if (!isDuoInnerPortraitLayout(state)) {
+        return 0;
+    }
+    const nativeBottom = state.safeAreaInsets?.bottom ?? 0;
+    return BOTTOM_TAB_HEIGHT + Math.max(nativeBottom, runtimeSafeAreaBottom);
 }
 
 export function getActiveDivisionBoundaryY(state: DuoLayoutState): number | undefined {

@@ -10,10 +10,8 @@ import {KeyboardAwarePostDraftContainer} from '@components/keyboard_aware_post_d
 import PostDraft from '@components/post_draft';
 import ScheduledPostIndicator from '@components/scheduled_post_indicator';
 import {Screens} from '@constants';
-import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
-import {useIsTablet} from '@hooks/device';
-import {useDuoPortraitFoldStack} from '@hooks/duo_layout';
+import {useComposerKeyboardTabBarHeight, useDuoPortraitFoldStack} from '@hooks/duo_layout';
 
 import ChannelPostList from './channel_post_list';
 
@@ -47,9 +45,8 @@ const ChannelContent = ({
     enabled = true,
     moreMessagesMinTop,
 }: ChannelContentProps) => {
-    const isTablet = useIsTablet();
     const portraitFoldStack = useDuoPortraitFoldStack();
-    const tabBarHeight = isTablet ? BOTTOM_TAB_HEIGHT : 0;
+    const tabBarHeight = useComposerKeyboardTabBarHeight();
 
     const draft = (
         <>

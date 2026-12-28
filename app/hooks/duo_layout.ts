@@ -2,10 +2,12 @@
 // See LICENSE.txt for license information.
 
 import {useWindowDimensions} from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {useDuoLayoutContext} from '@context/duo_layout';
 import {useIsTablet} from '@hooks/device';
-import {DuoLayoutMode, getActiveDivisionBoundaryY, isDuoInnerPortraitLayout, isDuoOuterCompactWindow, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
+import {DuoLayoutMode, getActiveDivisionBoundaryY, isDuoInnerPortraitLayout, isDuoOuterCompactWindow, resolveDuoComposerBottomTabBarInset, resolveTabBarPose, type TabBarPose} from '@utils/duo_layout';
 
 export function useDuoLayoutState() {
     return useDuoLayoutContext().state;
@@ -54,4 +56,20 @@ export function useDuoInnerPortraitLayout() {
 export function useDuoFoldBoundaryY() {
     const state = useDuoLayoutState();
     return getActiveDivisionBoundaryY(state);
+}
+
+export function useDuoComposerBottomTabBarInset(): number {
+    const state = useDuoLayoutState();
+    const {bottom} = useSafeAreaInsets();
+    return resolveDuoComposerBottomTabBarInset(state, bottom);
+}
+
+/** Tab bar height for the post-draft keyboard state machine (iPad split view or Duo bottom dock). */
+export function useComposerKeyboardTabBarHeight(): number {
+    const isTablet = useIsTablet();
+    const duoBottomTabBarInset = useDuoComposerBottomTabBarInset();
+    if (isTablet) {
+        return BOTTOM_TAB_HEIGHT;
+    }
+    return duoBottomTabBarInset;
 }

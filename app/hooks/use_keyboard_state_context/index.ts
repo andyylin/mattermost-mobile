@@ -6,6 +6,7 @@ import {Platform} from 'react-native';
 import {useSharedValue, withDelay, withTiming, type SharedValue} from 'react-native-reanimated';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
+import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {
     InputContainerStateType,
     StateMachineEventType,
@@ -87,6 +88,11 @@ export function useKeyboardStateContext(config: UseKeyboardStateContextConfig): 
     useEffect(() => {
         tabBarHeight.value = config.tabBarHeight;
     }, [config.tabBarHeight, tabBarHeight]);
+
+    useEffect(() => {
+        const bundlesBottomSafeArea = config.tabBarHeight > BOTTOM_TAB_HEIGHT;
+        safeAreaBottom.value = bundlesBottomSafeArea ? 0 : safeAreaInsets.bottom;
+    }, [config.tabBarHeight, safeAreaInsets.bottom, safeAreaBottom]);
 
     // Helper: Create snapshot by reading all SharedValues
     const createStateSnapshot = (): StateSnapshot => {

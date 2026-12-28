@@ -11,6 +11,7 @@ import PostDraft from '@components/post_draft';
 import ScheduledPostIndicator from '@components/scheduled_post_indicator';
 import {Screens} from '@constants';
 import {KeyboardStateProvider} from '@context/keyboard_state';
+import {useComposerKeyboardTabBarHeight} from '@hooks/duo_layout';
 
 import ThreadPostList from './thread_post_list';
 
@@ -46,9 +47,11 @@ const ThreadContent = ({
     enabled = true,
     includeChannelBanner,
 }: ThreadContentProps) => {
+    const tabBarHeight = useComposerKeyboardTabBarHeight();
+
     return (
         <KeyboardStateProvider
-            tabBarHeight={0}
+            tabBarHeight={tabBarHeight}
             enabled={enabled}
         >
             <KeyboardAwarePostDraftContainer
