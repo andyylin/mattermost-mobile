@@ -17,7 +17,7 @@ import {Screens} from '@constants';
 import {HOME_PADDING} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
-import {useIsTablet} from '@hooks/device';
+import {useMasterDetailLayout} from '@hooks/duo_layout';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -60,7 +60,7 @@ const ThreadsButton = ({
     shouldHighlightActive = false,
     isOnHome = false,
 }: Props) => {
-    const isTablet = useIsTablet();
+    const masterDetail = useMasterDetailLayout();
     const serverUrl = useServerUrl();
 
     const theme = useTheme();
@@ -76,7 +76,7 @@ const ThreadsButton = ({
     }, [onPress, serverUrl]));
 
     const {unreads, mentions} = unreadsAndMentions;
-    const isActive = isTablet && ((shouldHighlightActive && !currentChannelId) || (!currentChannelId && lastChannelId === Screens.GLOBAL_THREADS));
+    const isActive = masterDetail && ((shouldHighlightActive && !currentChannelId) || (!currentChannelId && lastChannelId === Screens.GLOBAL_THREADS));
 
     const [containerStyle, iconStyle, textStyle, badgeStyle] = useMemo(() => {
         const container = [

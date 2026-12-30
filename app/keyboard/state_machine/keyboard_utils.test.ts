@@ -12,6 +12,9 @@ import {
     calculateKeyboardUpdates,
     getEmojiSearchActiveHeight,
     calculateSearchHeight,
+    resolveKeyboardFrameHeight,
+    resolvePostInputLiftFromKeyboardFrame,
+    resolveMinPostInputLiftForComposerChrome,
 } from './keyboard_utils';
 
 function makeSnapshot(overrides: Partial<StateSnapshot> = {}): StateSnapshot {
@@ -223,6 +226,65 @@ describe('calculateKeyboardUpdates', () => {
         // needsConstantSubtraction=false → effectiveHeight=adjustedHeight=250
         const result = calculateKeyboardUpdates(snapshot, 250, 260);
         expect(result.postInputTranslateY).toEqual({value: 250, animated: false});
+    });
+
+    it('should lift from the full raw frame when adjusted height shaves the suggestions strip', () => {
+        (Platform as {OS: string}).OS = 'ios';
+        const snapshot = makeSnapshot({
+            currentState: InputContainerStateType.KEYBOARD_OPEN,
+            tabBarHeight: 49,
+            safeAreaBottom: 34,
+        });
+
+        const result = calculateKeyboardUpdates(snapshot, 200, 336);
+        expect(result.postInputTranslateY).toEqual({value: 253, animated: false});
+    });
+
+    it('should raise lift when the keyboard frame grows after it opened', () => {
+        const snapshot = makeSnapshot({
+            currentState: InputContainerStateType.KEYBOARD_OPEN,
+            tabBarHeight: 49,
+            safeAreaBottom: 34,
+            lastKeyboardHeight: 291,
+        });
+
+        const keysOnly = calculateKeyboardUpdates(snapshot, 208, 291);
+        expect(keysOnly.postInputTranslateY).toEqual({value: 208, animated: false});
+
+        const withSuggestions = calculateKeyboardUpdates(snapshot, 253, 336);
+        expect(withSuggestions.postInputTranslateY).toEqual({value: 253, animated: false});
+        expect(withSuggestions.lastKeyboardHeight).toEqual({value: 336, animated: false});
+    });
+});
+
+describe('keyboard frame lift helpers', () => {
+    it('should track the tallest raw frame while the keyboard is open', () => {
+        const snapshot = makeSnapshot({
+            currentState: InputContainerStateType.KEYBOARD_OPEN,
+            lastKeyboardHeight: 291,
+        });
+        expect(resolveKeyboardFrameHeight(snapshot, 336)).toBe(336);
+        expect(resolveKeyboardFrameHeight(snapshot, 280)).toBe(291);
+    });
+
+    it('should clear the composer chrome top for a frame that includes a suggestions strip', () => {
+        const keysFrame = 291;
+        const stripFrame = 336;
+        const tabBarHeight = 49;
+        const safeAreaBottom = 34;
+        const chromeHeight = 92;
+
+        const keysLift = resolvePostInputLiftFromKeyboardFrame(keysFrame, tabBarHeight, safeAreaBottom);
+        const stripLift = resolvePostInputLiftFromKeyboardFrame(stripFrame, tabBarHeight, safeAreaBottom);
+        expect(stripLift).toBeGreaterThan(keysLift);
+
+        const minForSend = resolveMinPostInputLiftForComposerChrome({
+            keyboardFrameHeight: stripFrame,
+            tabBarHeight,
+            safeAreaBottom,
+            composerChromeHeight: chromeHeight,
+        });
+        expect(stripLift).toBeGreaterThanOrEqual(minForSend);
     });
 });
 

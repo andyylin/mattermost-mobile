@@ -15,6 +15,12 @@ export const TEAM_SIDEBAR_WIDTH = 72;
 export const TABLET_HEADER_HEIGHT = Platform.select({android: 10, default: 44});
 export const TABLET_SIDEBAR_WIDTH = 320;
 
+/** iPhone Duo inner portrait names column width; team rail is separate when shown. */
+export const DUO_INNER_PORTRAIT_SIDEBAR_WIDTH = 187;
+
+/** Space below the status glyphs on Duo inner portrait home split (not full safe-area inset). */
+export const DUO_INNER_PORTRAIT_STATUS_CLEARANCE = 8;
+
 export const STATUS_BAR_HEIGHT = 20;
 export const DEFAULT_HEADER_HEIGHT = Platform.select({android: 56, default: 44});
 export const LARGE_HEADER_TITLE_HEIGHT = 60;

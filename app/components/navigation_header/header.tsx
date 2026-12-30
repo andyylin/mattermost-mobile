@@ -4,13 +4,13 @@
 import React, {useMemo} from 'react';
 import {Platform, Pressable, Text, View} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming, type SharedValue} from 'react-native-reanimated';
-import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import CompassIcon from '@components/compass_icon';
 import NavigationButton, {type NavigationButtonProps} from '@components/navigation_button';
 import TouchableWithFeedback from '@components/touchable_with_feedback';
 import ViewConstants from '@constants/view';
-import {useIsTablet} from '@hooks/device';
+import {useDuoHeaderTrailingInset, useDuoNavigationHeaderCornerControlTop} from '@hooks/duo_corner_inset';
+import {useNavigationHeaderPaddingTop} from '@hooks/header';
 import {changeOpacity, makeStyleSheetFromTheme} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -48,6 +48,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
         backgroundColor: theme.sidebarBg,
         flexDirection: 'row',
         justifyContent: 'flex-start',
+        overflow: 'visible',
         paddingHorizontal: 16,
         zIndex: 10,
     },
@@ -150,8 +151,10 @@ const Header = ({
     titleTestID = 'navigation.header.title',
 }: Props) => {
     const styles = getStyleSheet(theme);
-    const insets = useSafeAreaInsets();
-    const isTablet = useIsTablet();
+    const headerPaddingTop = useNavigationHeaderPaddingTop();
+    const leadingCornerControlTop = useDuoNavigationHeaderCornerControlTop('leading');
+    const trailingCornerControlTop = useDuoNavigationHeaderCornerControlTop('trailing');
+    const trailingInset = useDuoHeaderTrailingInset();
 
     const opacity = useAnimatedStyle(() => {
         if (!isLargeTitle) {
@@ -175,8 +178,8 @@ const Header = ({
 
     const containerAnimatedStyle = useAnimatedStyle(() => ({
         height: defaultHeight,
-        paddingTop: isTablet ? 0 : insets.top,
-    }), [defaultHeight, isTablet, insets.top]);
+        paddingTop: headerPaddingTop,
+    }), [defaultHeight, headerPaddingTop]);
 
     const containerStyle = useMemo(() => (
         [styles.container, containerAnimatedStyle]), [styles, containerAnimatedStyle]);
@@ -191,10 +194,60 @@ const Header = ({
         };
     }, [leftComponent, showBackButton, rightButtons, rightComponent]);
 
+    const leftContainerStyle = useMemo(() => {
+        if (leadingCornerControlTop <= 0) {
+            return styles.leftContainer;
+        }
+        return [
+            styles.leftContainer,
+            Platform.OS === 'ios' ? {
+                bottom: undefined,
+                top: leadingCornerControlTop,
+                backgroundColor: theme.sidebarBg,
+                paddingBottom: 4,
+                paddingLeft: 12,
+                paddingRight: 8,
+                zIndex: 20,
+            } : {
+                backgroundColor: theme.sidebarBg,
+                marginTop: leadingCornerControlTop,
+                paddingBottom: 4,
+                paddingHorizontal: 8,
+                zIndex: 20,
+            },
+        ];
+    }, [leadingCornerControlTop, styles.leftContainer, theme.sidebarBg]);
+
+    const rightContainerStyle = useMemo(() => {
+        const trailingStyle = trailingInset > 0 ? {marginRight: trailingInset} : undefined;
+        if (trailingCornerControlTop <= 0) {
+            return trailingStyle ? [styles.rightContainer, trailingStyle] : styles.rightContainer;
+        }
+        return [
+            styles.rightContainer,
+            Platform.OS === 'ios' ? {
+                bottom: undefined,
+                top: trailingCornerControlTop,
+                backgroundColor: theme.sidebarBg,
+                paddingBottom: 4,
+                paddingLeft: 8,
+                paddingRight: 12,
+                zIndex: 20,
+            } : {
+                backgroundColor: theme.sidebarBg,
+                marginTop: trailingCornerControlTop,
+                paddingBottom: 4,
+                paddingHorizontal: 8,
+                zIndex: 20,
+            },
+            trailingStyle,
+        ];
+    }, [trailingCornerControlTop, trailingInset, styles.rightContainer, theme.sidebarBg]);
+
     return (
         <Animated.View style={containerStyle}>
             {showBackButton &&
-            <Animated.View style={styles.leftContainer}>
+            <Animated.View style={leftContainerStyle}>
                 <TouchableWithFeedback
                     borderlessRipple={true}
                     onPress={onBackPress}
@@ -262,7 +315,7 @@ const Header = ({
                 </Pressable>
                 }
             </Animated.View>
-            <Animated.View style={styles.rightContainer}>
+            <Animated.View style={rightContainerStyle}>
                 {rightComponent}
                 {Boolean(rightButtons?.length) &&
                 rightButtons?.map((r) => (

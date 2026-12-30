@@ -5,13 +5,13 @@ import {PortalHost} from '@gorhom/portal';
 import React from 'react';
 import {StyleSheet} from 'react-native';
 
+import DuoPortraitFoldSplit from '@components/duo_portrait_fold_split';
 import {KeyboardAwarePostDraftContainer} from '@components/keyboard_aware_post_draft_container';
 import PostDraft from '@components/post_draft';
 import ScheduledPostIndicator from '@components/scheduled_post_indicator';
 import {Screens} from '@constants';
-import {BOTTOM_TAB_HEIGHT} from '@constants/view';
 import {KeyboardStateProvider} from '@context/keyboard_state';
-import {useIsTablet} from '@hooks/device';
+import {useComposerKeyboardTabBarHeight, useDuoPortraitFoldStack} from '@hooks/duo_layout';
 
 import ChannelPostList from './channel_post_list';
 
@@ -45,37 +45,53 @@ const ChannelContent = ({
     enabled = true,
     moreMessagesMinTop,
 }: ChannelContentProps) => {
-    const isTablet = useIsTablet();
-    const tabBarHeight = isTablet ? BOTTOM_TAB_HEIGHT : 0;
+    const portraitFoldStack = useDuoPortraitFoldStack();
+    const tabBarHeight = useComposerKeyboardTabBarHeight();
+
+    const draft = (
+        <>
+            {scheduledPostCount > 0 &&
+            <ScheduledPostIndicator scheduledPostCount={scheduledPostCount}/>
+            }
+            <PostDraft
+                channelId={channelId}
+                testID={CHANNEL_POST_DRAFT_TESTID}
+                containerHeight={containerHeight}
+                isChannelScreen={true}
+                canShowPostPriority={true}
+                location={Screens.CHANNEL}
+                portalName={PORTAL_NAME}
+            />
+        </>
+    );
+
+    const body = (
+        <KeyboardAwarePostDraftContainer
+            textInputNativeID={CHANNEL_POST_INPUT_NATIVE_ID}
+            containerStyle={[styles.flex, {marginTop}]}
+            renderList={() => (
+                <ChannelPostList
+                    channelId={channelId}
+                    moreMessagesMinTop={moreMessagesMinTop}
+                />
+            )}
+        >
+            {!portraitFoldStack && draft}
+        </KeyboardAwarePostDraftContainer>
+    );
 
     return (
         <KeyboardStateProvider
             tabBarHeight={tabBarHeight}
             enabled={enabled}
         >
-            <KeyboardAwarePostDraftContainer
-                textInputNativeID={CHANNEL_POST_INPUT_NATIVE_ID}
-                containerStyle={[styles.flex, {marginTop}]}
-                renderList={() => (
-                    <ChannelPostList
-                        channelId={channelId}
-                        moreMessagesMinTop={moreMessagesMinTop}
-                    />
-                )}
-            >
-                {scheduledPostCount > 0 &&
-                <ScheduledPostIndicator scheduledPostCount={scheduledPostCount}/>
-                }
-                <PostDraft
-                    channelId={channelId}
-                    testID={CHANNEL_POST_DRAFT_TESTID}
-                    containerHeight={containerHeight}
-                    isChannelScreen={true}
-                    canShowPostPriority={true}
-                    location={Screens.CHANNEL}
-                    portalName={PORTAL_NAME}
+            {portraitFoldStack ? (
+                <DuoPortraitFoldSplit
+                    top={body}
+                    bottom={draft}
+                    moveBottomAboveFoldWithKeyboard={true}
                 />
-            </KeyboardAwarePostDraftContainer>
+            ) : body}
             <PortalHost name={PORTAL_NAME}/>
         </KeyboardStateProvider>
     );

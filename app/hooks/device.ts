@@ -2,16 +2,27 @@
 // See LICENSE.txt for license information.
 
 import RNUtils, {type WindowDimensions} from '@mattermost/rnutils';
-import React, {useEffect, useRef, useState, useContext} from 'react';
-import {AppState, Keyboard, NativeEventEmitter, Platform} from 'react-native';
+import React, {useContext, useEffect, useRef, useState} from 'react';
+import {AppState, Keyboard, Platform} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import {DeviceContext} from '@context/device';
+import {getRnUtilsEmitter, testSetRnUtilsEmitter} from '@utils/rnutils_emitter';
 
-let utilsEmitter = new NativeEventEmitter(RNUtils);
+export function roundWindowDimension(value: number): number {
+    return Math.round(value);
+}
 
-export function testSetUtilsEmitter(emitter: NativeEventEmitter) {
-    utilsEmitter = emitter;
+export function windowDimensionsEqual(
+    lhs: WindowDimensions,
+    rhs: WindowDimensions,
+): boolean {
+    return roundWindowDimension(lhs.width) === roundWindowDimension(rhs.width) &&
+        roundWindowDimension(lhs.height) === roundWindowDimension(rhs.height);
+}
+
+export function testSetUtilsEmitter(emitter: Parameters<typeof testSetRnUtilsEmitter>[0]) {
+    testSetRnUtilsEmitter(emitter);
 }
 
 export function useSplitView() {
@@ -35,11 +46,18 @@ export function useAppState() {
 
 export function useWindowDimensions() {
     const [dimensions, setDimensions] = useState(RNUtils.getWindowDimensions());
+    const dimensionsRef = useRef(dimensions);
+    dimensionsRef.current = dimensions;
 
     useEffect(() => {
-        const listener = utilsEmitter.addListener('DimensionsChanged', (window: WindowDimensions) => {
+        const onDimensionsChanged = (window: WindowDimensions) => {
+            if (windowDimensionsEqual(dimensionsRef.current, window)) {
+                return;
+            }
+            dimensionsRef.current = window;
             setDimensions(window);
-        });
+        };
+        const listener = getRnUtilsEmitter().addListener('DimensionsChanged', onDimensionsChanged);
 
         return () => listener.remove();
     }, []);

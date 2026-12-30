@@ -1,8 +1,9 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import {GlassView, isLiquidGlassAvailable} from 'expo-glass-effect';
 import React, {useEffect, useMemo, useState} from 'react';
-import {DeviceEventEmitter, View, TouchableOpacity} from 'react-native';
+import {DeviceEventEmitter, Platform, Pressable, StyleSheet, View} from 'react-native';
 import Animated, {useAnimatedStyle, withTiming} from 'react-native-reanimated';
 import {SafeAreaView, useSafeAreaInsets} from 'react-native-safe-area-context';
 
@@ -15,20 +16,30 @@ import Home from './home';
 import Mentions from './mentions';
 import SavedMessages from './saved_messages';
 import Search from './search';
+import {navigateToTabByName, pressTabAtIndex} from './tab_navigation';
+import {useDuoSideTabBar} from './use_duo_side_tab_bar';
 
 import type {BottomTabBarProps} from '@react-navigation/bottom-tabs';
 
+const glassAvailable = Platform.OS === 'ios' && isLiquidGlassAvailable();
+
 const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     container: {
-        backgroundColor: theme.centerChannelBg,
         alignContent: 'center',
         flexDirection: 'row',
         height: ViewConstants.BOTTOM_TAB_HEIGHT,
         justifyContent: 'center',
+        backgroundColor: glassAvailable ? 'transparent' : theme.centerChannelBg,
     },
     outerContainer: {
-        backgroundColor: theme.centerChannelBg,
-        boxShadow: '0px -4px 4px rgba(61, 60, 64, 0.08)',
+        backgroundColor: glassAvailable ? 'transparent' : theme.centerChannelBg,
+        boxShadow: glassAvailable ? undefined : '0px -4px 4px rgba(61, 60, 64, 0.08)',
+    },
+    glassLayer: {
+        ...StyleSheet.absoluteFillObject,
+        borderTopLeftRadius: 16,
+        borderTopRightRadius: 16,
+        overflow: 'hidden',
     },
     item: {
         alignItems: 'center',
@@ -55,7 +66,7 @@ const getStyleSheet = makeStyleSheetFromTheme((theme: Theme) => ({
     },
 }));
 
-const TabComponents: Record<string, any> = {
+const TabComponents: Record<string, React.ComponentType<{isFocused: boolean; theme: Theme}>> = {
     [Screens.ACCOUNT]: Account,
     [Screens.CHANNEL_LIST]: Home,
     [Screens.MENTIONS]: Mentions,
@@ -67,9 +78,15 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
     const [visible, setVisible] = useState<boolean|undefined>();
     const {width} = useWindowDimensions();
     const tabs = useMemo(() => state.routes.filter((route) => route.name !== 'index'), [state.routes]);
+    const selectedTabIndex = useMemo(() => {
+        const active = state.routes[state.index];
+        const index = tabs.findIndex((route) => route.key === active?.key);
+        return index >= 0 ? index : 0;
+    }, [state.index, state.routes, tabs]);
     const tabWidth = width / tabs.length;
     const style = getStyleSheet(theme);
     const safeareaInsets = useSafeAreaInsets();
+    const usesNativeSideBar = useDuoSideTabBar({state, navigation, theme, tabs});
 
     useEffect(() => {
         const event = DeviceEventEmitter.addListener(Events.TAB_BAR_VISIBLE, (show) => {
@@ -88,35 +105,19 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
     });
 
     useEffect(() => {
-        const listner = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATE_TO_TAB, ({screen, params = {}}: {screen: string; params: any}) => {
-            const lastTab = state.history[state.history.length - 1];
-            // eslint-disable-next-line max-nested-callbacks
-            const routeIndex = state.routes.findIndex((r) => r.name === screen);
-            const route = state.routes[routeIndex];
-            // eslint-disable-next-line max-nested-callbacks
-            const lastIndex = state.routes.findIndex((r) => r.key === lastTab.key);
-            const direction = lastIndex < routeIndex ? 'right' : 'left';
-            const event = navigation.emit({
-                type: 'tabPress',
-                target: screen,
-                canPreventDefault: true,
-            });
-
-            if (!event.defaultPrevented) {
-                // The `merge: true` option makes sure that the params inside the tab screen are preserved
-                navigation.navigate({params: {direction, ...params}, name: route.name, merge: false});
-            }
+        const listner = DeviceEventEmitter.addListener(NavigationConstants.NAVIGATE_TO_TAB, ({screen, params = {}}: {screen: string; params: Record<string, unknown>}) => {
+            navigateToTabByName(navigation, state, screen, params);
         });
 
         return () => listner.remove();
     }, [navigation, state]);
 
     const transform = useAnimatedStyle(() => {
-        const translateX = withTiming(state.index * tabWidth, {duration: 150});
+        const translateX = withTiming(selectedTabIndex * tabWidth, {duration: 150});
         return {
             transform: [{translateX}],
         };
-    }, [state.index, tabWidth]);
+    }, [selectedTabIndex, tabWidth]);
 
     const animatedStyle = useAnimatedStyle(() => {
         if (visible === undefined) {
@@ -129,10 +130,20 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
         };
     }, [visible, safeareaInsets.bottom]);
 
+    if (usesNativeSideBar) {
+        return null;
+    }
+
     return (
         <SafeAreaView edges={['bottom']}>
             <Animated.View style={style.outerContainer}>
-                <Animated.View style={[style.container, style.separator, animatedStyle]}>
+                {glassAvailable && (
+                    <GlassView
+                        style={style.glassLayer}
+                        glassEffectStyle='regular'
+                    />
+                )}
+                <Animated.View style={[style.container, !glassAvailable && style.separator, animatedStyle]}>
                     <Animated.View
                         style={[
                             style.sliderContainer,
@@ -144,23 +155,10 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
                     </Animated.View>
                     {tabs.map((route, index) => {
                         const {options} = descriptors[route.key];
-
-                        const isFocused = state.index === index;
+                        const isFocused = selectedTabIndex === index;
 
                         const onPress = () => {
-                            const lastTab = state.history[state.history.length - 1];
-                            const lastIndex = tabs.findIndex((r) => r.key === lastTab.key);
-                            const direction = lastIndex < index ? 'right' : 'left';
-                            const event = navigation.emit({
-                                type: 'tabPress',
-                                target: route.key,
-                                canPreventDefault: true,
-                            });
-                            DeviceEventEmitter.emit(NavigationConstants.TAB_PRESSED);
-                            if (!isFocused && !event.defaultPrevented) {
-                            // The `merge: true` option makes sure that the params inside the tab screen are preserved
-                                navigation.navigate({params: {direction}, name: route.name, merge: false});
-                            }
+                            pressTabAtIndex(navigation, tabs, state.history, selectedTabIndex, index, route);
                         };
 
                         const onLongPress = () => {
@@ -170,19 +168,16 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
                             });
                         };
 
-                        const renderOption = () => {
-                        // Route names now match screen constants directly
-                            const Component = TabComponents[route.name];
-                            const props = {isFocused, theme};
-                            if (Component) {
-                                return <Component {...props}/>;
-                            }
-
-                            return null;
-                        };
+                        const Component = TabComponents[route.name];
+                        const tabContent = Component ? (
+                            <Component
+                                isFocused={isFocused}
+                                theme={theme}
+                            />
+                        ) : null;
 
                         return (
-                            <TouchableOpacity
+                            <Pressable
                                 key={route.name}
                                 accessibilityRole='button'
                                 accessibilityState={isFocused ? {selected: true} : {}}
@@ -190,16 +185,15 @@ function TabBar({state, descriptors, navigation, theme}: BottomTabBarProps & {th
                                 testID={options.tabBarButtonTestID}
                                 onPress={onPress}
                                 onLongPress={onLongPress}
-                                style={style.item}
+                                style={({pressed}) => [style.item, pressed && {opacity: 0.72}]}
                             >
-                                {renderOption()}
-                            </TouchableOpacity>
+                                {tabContent}
+                            </Pressable>
                         );
                     })}
                 </Animated.View>
             </Animated.View>
         </SafeAreaView>
-
     );
 }
 

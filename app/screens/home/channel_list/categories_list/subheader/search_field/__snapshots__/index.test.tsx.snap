@@ -24,10 +24,14 @@ exports[`Search Field should match snapshot 1`] = `
       "backgroundColor": "rgba(255,255,255,0.12)",
       "borderRadius": 8,
       "flex": 1,
+      "flexShrink": 1,
       "height": 40,
-      "justifyContent": "flex-start",
-      "marginVertical": 20,
-      "padding": 8,
+      "justifyContent": "center",
+      "marginVertical": 12,
+      "minWidth": 0,
+      "overflow": "hidden",
+      "paddingHorizontal": 8,
+      "paddingVertical": 8,
     }
   }
   testID="channel_list_subheader.search_field.button"
@@ -35,7 +39,10 @@ exports[`Search Field should match snapshot 1`] = `
   <View
     style={
       {
+        "alignItems": "center",
+        "flex": 1,
         "flexDirection": "row",
+        "minWidth": 0,
       }
     }
   >
@@ -50,6 +57,7 @@ exports[`Search Field should match snapshot 1`] = `
           },
           {
             "color": "rgba(255,255,255,0.72)",
+            "flexShrink": 0,
             "fontSize": 24,
             "width": 24,
           },
@@ -65,15 +73,18 @@ exports[`Search Field should match snapshot 1`] = `
       󰍉
     </Text>
     <Text
+      ellipsizeMode="tail"
+      numberOfLines={1}
       style={
         {
           "color": "rgba(255,255,255,0.72)",
+          "flex": 1,
           "fontFamily": "OpenSans",
           "fontSize": 16,
           "fontWeight": "400",
           "lineHeight": 24,
           "marginLeft": 5,
-          "marginTop": 1,
+          "minWidth": 0,
         }
       }
     >

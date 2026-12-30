@@ -14,6 +14,7 @@ import NetworkManager from '@managers/network_manager';
 import {getChannelById} from '@queries/servers/channel';
 import {queryPreferencesByCategoryAndName} from '@queries/servers/preference';
 import {getCurrentChannelId} from '@queries/servers/system';
+import {NavigationStore} from '@store/navigation_store';
 import RenderPermissionsStore from '@store/render_permissions_store';
 import TestHelper from '@test/test_helper';
 import {getDirectChannelName} from '@utils/channel';
@@ -90,6 +91,7 @@ jest.mock('@utils/helpers', () => {
     return {
         ...original,
         isTablet: mockIsTablet,
+        isMasterDetailDevice: () => mockIsTablet() || original.isMasterDetailDevice(),
     };
 });
 
@@ -103,9 +105,14 @@ jest.mock('@queries/app/servers', () => {
     };
 });
 
+let mockVisibleScreen = 'channel';
+
 jest.mock('@store/navigation_store', () => ({
     NavigationStore: {
         waitUntilScreenHasLoaded: jest.fn().mockResolvedValue(true),
+        waitUntilScreenIsTop: jest.fn().mockResolvedValue(undefined),
+        isScreenInStack: jest.fn().mockReturnValue(false),
+        getVisibleScreen: jest.fn(() => mockVisibleScreen),
     },
 }));
 
@@ -178,6 +185,7 @@ describe('app/actions/remote/channel', () => {
     });
 
     beforeEach(async () => {
+        mockVisibleScreen = 'channel';
         await DatabaseManager.init([serverUrl]);
         operator = DatabaseManager.serverDatabases[serverUrl]!.operator;
     });
@@ -611,6 +619,23 @@ describe('app/actions/remote/channel', () => {
             const result = await switchToChannelById(serverUrl, channelId);
             expect(result).toBeDefined();
             expect(result).not.toHaveProperty('error');
+        });
+
+        it('channel tap opens - does not mark the channel read unless the open showed it', async () => {
+            mockVisibleScreen = 'channel_list';
+            jest.mocked(NavigationStore.waitUntilScreenIsTop).mockImplementation(async () => undefined);
+            await operator.handleChannel({channels: [{id: channelId, team_id: teamId, total_msg_count: 0} as Channel], prepareRecordsOnly: false});
+            await operator.handleMyChannel({
+                channels: [{id: channelId, team_id: teamId, total_msg_count: 0} as Channel],
+                myChannels: [{id: 'member1', channel_id: channelId, msg_count: 0} as ChannelMembership],
+                prepareRecordsOnly: false,
+            });
+            await operator.handleSystem({systems: [{id: SYSTEM_IDENTIFIERS.CURRENT_USER_ID, value: user.id}, {id: SYSTEM_IDENTIFIERS.CURRENT_TEAM_ID, value: teamId}], prepareRecordsOnly: false});
+
+            mockClient.viewMyChannel.mockClear();
+            await switchToChannelById(serverUrl, channelId);
+
+            expect(mockClient.viewMyChannel).not.toHaveBeenCalled();
         });
 
         it('switchToPenultimateChannel - handle not found database', async () => {

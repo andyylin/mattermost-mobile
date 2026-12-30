@@ -15,6 +15,32 @@ import CategoriesList from './categories_list';
 import type ServerDataOperator from '@database/operator/server_data_operator';
 import type Database from '@nozbe/watermelondb/Database';
 
+jest.mock('@mattermost/rnutils', () => ({
+    __esModule: true,
+    default: {
+        getConstants: jest.fn(() => ({
+            appGroupIdentifier: 'group.mattermost.rnbeta',
+            appGroupSharedDirectory: {
+                sharedDirectory: '',
+                databasePath: '',
+            },
+        })),
+        getDuoLayoutState: jest.fn(() => ({
+            width: 402,
+            height: 874,
+            horizontalSizeClass: 'compact',
+            verticalSizeClass: 'regular',
+            hasDivisionCapability: false,
+            division: null,
+        })),
+        updateDuoSideTabBar: jest.fn(),
+        getWindowDimensions: jest.fn(() => ({width: 426, height: 952})),
+        isRunningInSplitView: jest.fn(() => ({isSplit: false, isTablet: false})),
+        addListener: jest.fn(),
+        removeListeners: jest.fn(),
+    },
+}));
+
 jest.mock('@hooks/is_initial_sync', () => ({
     useIsInitialSync: jest.fn(),
 }));

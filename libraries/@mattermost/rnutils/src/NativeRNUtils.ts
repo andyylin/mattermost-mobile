@@ -41,6 +41,47 @@ export type WindowDimensionsChanged = Readonly<{
   height: Double;
 }>
 
+export type DuoSizeClass = 'compact' | 'regular' | 'unspecified';
+
+export type DuoDivisionRegion = Readonly<{
+  x: Double;
+  y: Double;
+  width: Double;
+  height: Double;
+  isActive: boolean;
+}>
+
+export type DuoOcclusionRegion = DuoDivisionRegion;
+
+export type DuoSafeAreaInsets = Readonly<{
+  top: Double;
+  left: Double;
+  bottom: Double;
+  right: Double;
+}>
+
+export type DuoVerticalBarEdge = 'unspecified' | 'leading' | 'trailing';
+
+export type DuoLayoutState = Readonly<{
+  width: Double;
+  height: Double;
+  horizontalSizeClass: DuoSizeClass;
+  verticalSizeClass: DuoSizeClass;
+  hasDivisionCapability: boolean;
+  division?: DuoDivisionRegion | null;
+  safeAreaInsets?: DuoSafeAreaInsets | null;
+  occlusionRegions?: readonly DuoOcclusionRegion[] | null;
+  verticalBarEdge?: DuoVerticalBarEdge;
+}>
+
+export type DuoSideTabBarUpdate = Readonly<{
+  visible: boolean;
+  selectedIndex: Int32;
+  accentColor: string;
+  mutedColor: string;
+  badges: readonly Int32[];
+}>
+
 type HasRegisteredLoadResponse = {
   hasRegisteredLoad: boolean;
 }
@@ -55,6 +96,8 @@ export interface Spec extends TurboModule {
     saveFile: (filePath: string) => Promise<string>;
 
     getWindowDimensions: () => WindowDimensionsChanged;
+    getDuoLayoutState: () => DuoLayoutState;
+    updateDuoSideTabBar: (config: DuoSideTabBarUpdate) => void;
     isRunningInSplitView: () => SplitView;
     unlockOrientation: () => void;
     lockPortrait: () => void;

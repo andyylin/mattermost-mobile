@@ -7,10 +7,13 @@ import Animated, {type AnimatedStyle} from 'react-native-reanimated';
 import {SafeAreaView, type Edge, useSafeAreaInsets} from 'react-native-safe-area-context';
 
 import CompassIcon from '@components/compass_icon';
+import DuoCornerControlInset from '@components/duo_corner_control_inset';
 import FormattedText from '@components/formatted_text';
 import PressableOpacity from '@components/pressable_opacity';
 import {useWindowDimensions} from '@hooks/device';
+import {useDuoLayoutState} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
+import {resolveObstructedDepthFromTop, usesDuoInnerPortraitCornerInsets} from '@utils/duo_layout';
 import {changeOpacity} from '@utils/theme';
 import {typography} from '@utils/typography';
 
@@ -45,9 +48,13 @@ const AnimatedSafeAreaView = Animated.createAnimatedComponent(SafeAreaView);
 
 const Header = ({index, onClose, style, total}: Props) => {
     const insets = useSafeAreaInsets();
+    const duoLayout = useDuoLayoutState();
     const {width} = useWindowDimensions();
+    const obstructedTop = resolveObstructedDepthFromTop(duoLayout, 'leading');
+    const statusBandHeight = usesDuoInnerPortraitCornerInsets(duoLayout) ? obstructedTop : insets.top;
     const height = useDefaultHeaderHeight() - insets.top;
-    const topContainerStyle = useMemo(() => [{height: insets.top, backgroundColor: '#000'}], [insets.top]);
+    const topContainerStyle = useMemo(() => [{height: statusBandHeight, backgroundColor: '#000'}], [statusBandHeight]);
+    const closeButtonContentTop = statusBandHeight;
     const containerStyle = useMemo(() => [styles.container, {height, paddingHorizontal: insets.left / 2}], [height, insets.left]);
     const iconStyle = useMemo(() => [{width: height}, styles.icon], [height]);
     const titleStyle = useMemo(() => ({width: width - (height * 2)}), [height, width]);
@@ -60,17 +67,22 @@ const Header = ({index, onClose, style, total}: Props) => {
         >
             <Animated.View style={topContainerStyle}/>
             <Animated.View style={containerStyle}>
-                <PressableOpacity
-                    onPress={onClose}
-                    style={iconStyle}
-                    testID='gallery.header.close.button'
+                <DuoCornerControlInset
+                    contentTop={closeButtonContentTop}
+                    side='leading'
                 >
-                    <CompassIcon
-                        color='white'
-                        name='close'
-                        size={24}
-                    />
-                </PressableOpacity>
+                    <PressableOpacity
+                        onPress={onClose}
+                        style={iconStyle}
+                        testID='gallery.header.close.button'
+                    >
+                        <CompassIcon
+                            color='white'
+                            name='close'
+                            size={24}
+                        />
+                    </PressableOpacity>
+                </DuoCornerControlInset>
                 <View style={titleStyle}>
                     <FormattedText
                         id='mobile.gallery.title'

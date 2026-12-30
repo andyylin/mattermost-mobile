@@ -11,6 +11,7 @@ import CustomEmojiPicker from '@components/post_draft/custom_emoji_picker';
 import {Events} from '@constants';
 import {useKeyboardState} from '@context/keyboard_state';
 import useDidMount from '@hooks/did_mount';
+import {useDuoComposerBottomTabBarInset} from '@hooks/duo_layout';
 import {dismissKeyboard} from '@utils/keyboard';
 
 type Props = {
@@ -27,9 +28,9 @@ const styles = StyleSheet.create({
     },
     inputContainer: {
         position: 'absolute',
-        bottom: 0,
         left: 0,
         right: 0,
+        justifyContent: 'flex-end',
     },
 });
 
@@ -49,6 +50,12 @@ export const KeyboardAwarePostDraftContainer = ({
         closeInputAccessoryView,
         listRef,
     } = useKeyboardState();
+    const duoComposerBottomTabBarInset = useDuoComposerBottomTabBarInset();
+
+    const listClipStyle = duoComposerBottomTabBarInset > 0 ? {
+        marginBottom: duoComposerBottomTabBarInset,
+        overflow: 'hidden' as const,
+    } : undefined;
 
     const inputContainerAnimatedStyle = useAnimatedStyle(
         () => {
@@ -169,13 +176,14 @@ export const KeyboardAwarePostDraftContainer = ({
             enableSwipeToDismiss={false} // this applies only to Android
         >
             <View style={styles.gestureArea}>
-                <View style={containerStyle}>
+                <View style={[containerStyle, listClipStyle]}>
                     {renderList()}
                 </View>
                 <Animated.View
                     style={[
                         inputContainerAnimatedStyle,
                         styles.inputContainer,
+                        {bottom: duoComposerBottomTabBarInset},
                     ]}
                 >
                     <View onLayout={onLayout}>

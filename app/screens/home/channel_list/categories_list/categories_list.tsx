@@ -9,18 +9,20 @@ import {SafeAreaView, type Edge} from 'react-native-safe-area-context';
 import {handleTeamChange} from '@actions/remote/team';
 import AgentsButton from '@agents/components/agents_button';
 import DraftsButton from '@components/drafts_buttton';
+import DuoPortraitFoldSplit from '@components/duo_portrait_fold_split';
 import Loading from '@components/loading';
 import ThreadsButton from '@components/threads_button';
 import {Events, Screens} from '@constants';
-import {TABLET_SIDEBAR_WIDTH, TEAM_SIDEBAR_WIDTH} from '@constants/view';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
 import DatabaseManager from '@database/manager';
 import {useIsTablet} from '@hooks/device';
+import {useDuoLayoutState, useDuoPortraitFoldStack, useMasterDetailLayout} from '@hooks/duo_layout';
 import {useIsInitialSync} from '@hooks/is_initial_sync';
 import {useTeamsLoading} from '@hooks/teams_loading';
 import PlaybooksButton from '@playbooks/components/playbooks_button';
 import {getDefaultTeamId} from '@queries/servers/team';
+import {resolveChannelListTabletWidth} from '@utils/duo_layout';
 import {logDebug} from '@utils/log';
 import {makeStyleSheetFromTheme} from '@utils/theme';
 
@@ -56,12 +58,6 @@ type ChannelListProps = {
     showPlaybooksButton?: boolean;
 };
 
-const getTabletWidth = (moreThanOneTeam: boolean) => {
-    return TABLET_SIDEBAR_WIDTH - (moreThanOneTeam ? TEAM_SIDEBAR_WIDTH : 0);
-};
-
-const edges: Edge[] = ['right'];
-
 const CategoriesList = ({
     hasChannels,
     iconPad,
@@ -81,9 +77,14 @@ const CategoriesList = ({
     const styles = getStyleSheet(theme);
     const {width} = useWindowDimensions();
     const isTablet = useIsTablet();
+    const duoLayout = useDuoLayoutState();
+    const portraitFoldStack = useDuoPortraitFoldStack();
+    const masterDetail = useMasterDetailLayout();
+    const splitPane = isTablet || masterDetail;
     const isTeamLoading = useTeamsLoading(serverUrl);
-    const tabletWidth = useSharedValue(isTablet ? getTabletWidth(moreThanOneTeam) : 0);
-    const [activeScreen, setActiveScreen] = useState<ScreenType>(isTablet && lastChannelId ? lastChannelId : Screens.CHANNEL);
+    const channelListTabletWidth = resolveChannelListTabletWidth(isTablet, moreThanOneTeam, duoLayout);
+    const tabletWidth = useSharedValue(splitPane ? channelListTabletWidth : 0);
+    const [activeScreen, setActiveScreen] = useState<ScreenType>(splitPane && lastChannelId ? lastChannelId : Screens.CHANNEL);
 
     const healedRef = useRef(false);
     useEffect(() => {
@@ -111,13 +112,13 @@ const CategoriesList = ({
     }, [hasChannels, isTeamLoading, serverUrl]);
 
     useEffect(() => {
-        if (isTablet) {
-            tabletWidth.value = getTabletWidth(moreThanOneTeam);
+        if (splitPane) {
+            tabletWidth.value = resolveChannelListTabletWidth(isTablet, moreThanOneTeam, duoLayout);
         }
 
         // tabletWidth is a sharedValue, so it's safe to ignore this warning
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isTablet, moreThanOneTeam]);
+    }, [splitPane, moreThanOneTeam, isTablet, duoLayout.width, duoLayout.height, duoLayout.horizontalSizeClass, duoLayout.hasDivisionCapability, duoLayout.division?.isActive, duoLayout.division?.width, duoLayout.division?.height]);
 
     useEffect(() => {
         const listener = DeviceEventEmitter.addListener(Events.ACTIVE_SCREEN, (screen: string) => {
@@ -134,14 +135,14 @@ const CategoriesList = ({
     }, []);
 
     const tabletStyle = useAnimatedStyle(() => {
-        if (!isTablet) {
+        if (!splitPane) {
             return {
                 maxWidth: width,
             };
         }
 
         return {maxWidth: withTiming(tabletWidth.value, {duration: 350})};
-    }, [isTablet, width]);
+    }, [splitPane, width]);
 
     const threadButtonComponent = useMemo(() => {
         if (!isCRTEnabled) {
@@ -224,19 +225,38 @@ const CategoriesList = ({
             return (<LoadChannelsError/>);
         }
 
+        const safeAreaEdges: Edge[] = splitPane ? [] : ['right'];
+
         return (
             <SafeAreaView
-                edges={edges}
+                edges={safeAreaEdges}
                 style={styles.flex}
             >
                 <SubHeader/>
-                <Categories
-                    isTablet={isTablet}
-                    listHeader={listHeader}
-                />
+                {portraitFoldStack ? (
+                    <DuoPortraitFoldSplit
+                        top={(
+                            <Categories
+                                isTablet={splitPane}
+                                duoFoldSection='channels'
+                            />
+                        )}
+                        bottom={(
+                            <Categories
+                                isTablet={splitPane}
+                                duoFoldSection='directMessages'
+                            />
+                        )}
+                    />
+                ) : (
+                    <Categories
+                        isTablet={splitPane}
+                        listHeader={listHeader}
+                    />
+                )}
             </SafeAreaView>
         );
-    }, [hasChannels, isInitialSync, isTablet, isTeamLoading, listHeader, styles.flex]);
+    }, [hasChannels, isInitialSync, isTeamLoading, listHeader, portraitFoldStack, splitPane, styles.flex]);
 
     return (
         <Animated.View style={[styles.container, tabletStyle]}>

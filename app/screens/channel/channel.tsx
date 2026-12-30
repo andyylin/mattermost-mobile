@@ -16,6 +16,9 @@ import useAndroidHardwareBackHandler from '@hooks/android_back_handler';
 import {useChannelSwitch} from '@hooks/channel_switch';
 import {useIsTablet} from '@hooks/device';
 import useDidUpdate from '@hooks/did_update';
+import {useDuoMessageColumnHorizontalInsets} from '@hooks/duo_corner_inset';
+import {useDuoLayoutState, useMasterDetailLayout} from '@hooks/duo_layout';
+import {usesDuoMessageColumnHorizontalInsets} from '@utils/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useTeamSwitch} from '@hooks/team_switch';
 import {navigateBack} from '@screens/navigation';
@@ -71,6 +74,10 @@ const Channel = ({
 }: ChannelProps) => {
     useGMasDMNotice(currentUserId, channelType, dismissedGMasDMNotice, hasGMasDMFeature);
     const isTablet = useIsTablet();
+    const masterDetail = useMasterDetailLayout();
+    const duoLayout = useDuoLayoutState();
+    const messageColumnInsets = useDuoMessageColumnHorizontalInsets();
+    const embeddedInSplit = isTablet || Boolean(isTabletView);
     const insets = useSafeAreaInsets();
     const [shouldRenderPosts, setShouldRenderPosts] = useState(false);
     const switchingTeam = useTeamSwitch();
@@ -83,19 +90,33 @@ const Channel = ({
     const shouldRender = !switchingTeam && !switchingChannels && shouldRenderPosts && Boolean(channelId);
     const currentScreen = useCurrentScreen();
     const isVisible = useMemo(() => {
-        if (isTablet) {
+        if (embeddedInSplit) {
             return currentScreen === Screens.CHANNEL_LIST;
         }
 
         return currentScreen === Screens.CHANNEL;
-    }, [currentScreen, isTablet]);
+    }, [currentScreen, embeddedInSplit]);
 
     const safeAreaViewEdges: Edge[] = useMemo(() => {
-        if (isTablet) {
+        if (masterDetail && embeddedInSplit) {
+            if (usesDuoMessageColumnHorizontalInsets(duoLayout)) {
+                return [];
+            }
             return ['left', 'right'];
         }
         return ['left', 'right', 'bottom'];
-    }, [isTablet]);
+    }, [duoLayout, embeddedInSplit, masterDetail]);
+
+    const messageColumnInsetStyle = useMemo(() => {
+        if (!embeddedInSplit) {
+            return null;
+        }
+        const {leading, trailing} = messageColumnInsets;
+        if (leading <= 0 && trailing <= 0) {
+            return null;
+        }
+        return {paddingLeft: leading, paddingRight: trailing};
+    }, [embeddedInSplit, messageColumnInsets]);
 
     useAndroidHardwareBackHandler(Screens.CHANNEL, navigateBack);
 
@@ -108,7 +129,7 @@ const Channel = ({
         return () => listener.remove();
     }, [serverUrl, channelId]);
 
-    const marginTop = defaultHeight + (isTablet ? 0 : -insets.top);
+    const marginTop = defaultHeight + (embeddedInSplit ? 0 : -insets.top);
     useEffect(() => {
         // This is done so that the header renders
         // and the screen does not look totally blank
@@ -161,7 +182,7 @@ const Channel = ({
 
     return (
         <SafeAreaView
-            style={styles.flex}
+            style={[styles.flex, messageColumnInsetStyle]}
             edges={safeAreaViewEdges}
             testID='channel.screen'
             onLayout={onLayout}

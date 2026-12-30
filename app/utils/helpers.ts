@@ -3,10 +3,11 @@
 
 import RNUtils, {type SplitViewResult} from '@mattermost/rnutils';
 import moment, {type Moment} from 'moment-timezone';
-import {Platform} from 'react-native';
+import {Dimensions, Platform} from 'react-native';
 
 import License from '@constants/license';
 import {STATUS_BAR_HEIGHT} from '@constants/view';
+import {DuoLayoutMode, isDuoOuterCompactWindow, normalizeDuoLayoutState, resolveDuoLayoutMode} from '@utils/duo_layout';
 
 // isMinimumServerVersion will return true if currentVersion is equal to higher or than
 // the provided minimum version. A non-equal major version will ignore minor and dot
@@ -190,6 +191,21 @@ export function isTablet() {
         return false;
     }
     return result.isTablet && !result.isSplit;
+}
+
+export function isMasterDetailDevice() {
+    if (isTablet()) {
+        return true;
+    }
+    if (Platform.OS !== 'ios') {
+        return false;
+    }
+    const window = Dimensions.get('window');
+    if (isDuoOuterCompactWindow(window.width, window.height)) {
+        return false;
+    }
+    const duoState = normalizeDuoLayoutState(RNUtils.getDuoLayoutState());
+    return resolveDuoLayoutMode(duoState) === DuoLayoutMode.SideBySide;
 }
 
 export const pluckUnique = (key: string) => (array: Array<{[key: string]: unknown}>) => Array.from(new Set(array.map((obj) => obj[key])));

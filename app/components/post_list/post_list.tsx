@@ -22,9 +22,11 @@ import {useKeyboardState} from '@context/keyboard_state';
 import {PostConfigProvider} from '@context/post_config';
 import {useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useDuoComposerBottomTabBarInset} from '@hooks/duo_layout';
 import {useDefaultHeaderHeight} from '@hooks/header';
 import {useClearViewableItemsOnUnmount} from '@hooks/in_viewport';
 import {useInputAccessoryViewGesture} from '@hooks/use_input_accessory_view_gesture';
+import {resolveDuoInvertedPostListMarginTop} from '@utils/duo_layout';
 import PostListPerformance from '@utils/performance/post_list_performance';
 import {getDateForDateLine, preparePostList} from '@utils/post_list';
 import {emitPostsInViewport} from '@utils/post_list/viewport';
@@ -127,6 +129,7 @@ const PostList = ({
     const {panGesture: emojiPickerGesture} = useInputAccessoryViewGesture();
     const insets = useSafeAreaInsets();
     const defaultHeaderHeight = useDefaultHeaderHeight();
+    const duoComposerBottomTabBarInset = useDuoComposerBottomTabBarInset();
 
     // Derive values from currentUser
     const currentUserId = currentUser.id;
@@ -182,8 +185,14 @@ const PostList = ({
     const [showScrollToEndBtn, setShowScrollToEndBtn] = useState(false);
     const [lastPostId, setLastPostId] = useState<string | undefined>(firstIdInPosts);
 
-    const [progressViewOffset, setProgressViewOffset] = useState(postInputContainerHeight);
+    const [progressViewOffset, setProgressViewOffset] = useState(
+        postInputContainerHeight + duoComposerBottomTabBarInset,
+    );
     const theme = useTheme();
+
+    useEffect(() => {
+        setProgressViewOffset(postInputContainerHeight + duoComposerBottomTabBarInset);
+    }, [duoComposerBottomTabBarInset, postInputContainerHeight]);
 
     // Cancel a pending viewport write so it can't re-add the entry the hook below clears on unmount
     useEffect(() => () => {
@@ -205,11 +214,11 @@ const PostList = ({
             if (!isAndroid && (kbState === KeyboardState.CLOSED || kbState === KeyboardState.OPEN)) {
                 const translateY = postInputTranslateY.value;
                 const containerHeight = postInputContainerHeightShared.value;
-                const offset = containerHeight + translateY;
+                const offset = containerHeight + translateY + duoComposerBottomTabBarInset;
                 scheduleOnRN(setProgressViewOffset, offset);
             }
         },
-        [],
+        [duoComposerBottomTabBarInset],
     );
 
     // Progressive loading: start with 10 items, then add the rest after initial render
@@ -524,19 +533,39 @@ const PostList = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [orderedPosts, highlightedId]);
 
+    const listChromeBottomInset = useMemo(
+        () => resolveDuoInvertedPostListMarginTop(postInputContainerHeight, duoComposerBottomTabBarInset),
+        [duoComposerBottomTabBarInset, postInputContainerHeight],
+    );
+
     const contentContainerStyleWithMargin = useMemo(() => ({
-        marginTop: location === Screens.PERMALINK ? 0 : postInputContainerHeight,
-    }), [location, postInputContainerHeight]);
+        marginTop: location === Screens.PERMALINK ? 0 : listChromeBottomInset,
+    }), [listChromeBottomInset, location]);
 
     const animatedProps = useAnimatedProps(
         () => {
+            'worklet';
+            const keyboardLift = Math.max(postInputTranslateY.value, 0);
+            const composerHeight = postInputContainerHeightShared.value;
+            const chromeBottom = duoComposerBottomTabBarInset > 0 ?
+                composerHeight + duoComposerBottomTabBarInset :
+                composerHeight;
+            const scrollIndicatorBottom = chromeBottom + keyboardLift;
             return {
                 contentInset: {
-                    top: Math.max(postInputTranslateY.value, 0),
+                    top: keyboardLift,
                 },
+                ...(isAndroid ? {} : {
+                    scrollIndicatorInsets: {
+                        bottom: scrollIndicatorBottom,
+                        top: 0,
+                        left: 0,
+                        right: 0,
+                    },
+                }),
             };
         },
-        [],
+        [duoComposerBottomTabBarInset],
     );
 
     const androidExtra = useAnimatedStyle(() => {

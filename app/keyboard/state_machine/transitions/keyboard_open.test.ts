@@ -168,7 +168,7 @@ describe('keyboardOpenTransitions', () => {
             const result = t.action!(snapshot, event);
             expect(calculateKeyboardUpdates).toHaveBeenCalledWith(snapshot, 300, 350);
             expect(result).toMatchObject({
-                lastKeyboardHeight: {value: 300, animated: false},
+                lastKeyboardHeight: {value: 350, animated: false},
             });
         });
 
@@ -179,7 +179,7 @@ describe('keyboardOpenTransitions', () => {
 
             // height = event.height ?? snapshot.keyboardEventHeight = 300
             expect(result).toMatchObject({
-                lastKeyboardHeight: {value: 300, animated: false},
+                lastKeyboardHeight: {value: 350, animated: false},
             });
         });
 

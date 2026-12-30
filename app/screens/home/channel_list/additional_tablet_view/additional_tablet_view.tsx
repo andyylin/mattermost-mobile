@@ -9,6 +9,7 @@ import ParticipantPlaybooks from '@playbooks/screens/participant_playbooks';
 import Channel from '@screens/channel';
 import GlobalDraftsAndScheduledPosts from '@screens/global_drafts';
 import GlobalThreads from '@screens/global_threads';
+import ThreadScreen from '@screens/thread';
 
 import type {AvailableScreens} from '@typings/screens/navigation';
 
@@ -18,7 +19,7 @@ type SelectedView = {
     params?: unknown;
 }
 
-type SelectedScreens = Extract<AvailableScreens, 'CHANNEL' | 'GLOBAL_DRAFTS' | 'GLOBAL_THREADS'>;
+type SelectedScreens = Extract<AvailableScreens, 'CHANNEL' | 'GLOBAL_DRAFTS' | 'GLOBAL_THREADS' | 'THREAD'>;
 
 type Props = {
     onTeam: boolean;
@@ -27,18 +28,21 @@ type Props = {
 
 const ComponentsList: Record<string, React.ComponentType<any>> = {
     [Screens.CHANNEL]: Channel,
+    [Screens.THREAD]: ThreadScreen,
     [Screens.GLOBAL_THREADS]: GlobalThreads,
     [Screens.GLOBAL_DRAFTS]: GlobalDraftsAndScheduledPosts,
     [Screens.PARTICIPANT_PLAYBOOKS]: ParticipantPlaybooks,
 };
 
 const channelScreen: SelectedView = {id: Screens.CHANNEL, Component: Channel};
+const threadScreen: SelectedView = {id: Screens.THREAD, Component: ThreadScreen};
 const globalThreadsScreen: SelectedView = {id: Screens.GLOBAL_THREADS, Component: GlobalThreads};
 const globalDraftsScreen: SelectedView = {id: Screens.GLOBAL_DRAFTS, Component: GlobalDraftsAndScheduledPosts};
 const participantsPlaybooksScreen: SelectedView = {id: Screens.PARTICIPANT_PLAYBOOKS, Component: ParticipantPlaybooks};
 
 const views = new Map([
     [Screens.CHANNEL, channelScreen],
+    [Screens.THREAD, threadScreen],
     [Screens.GLOBAL_THREADS, globalThreadsScreen],
     [Screens.GLOBAL_DRAFTS, globalDraftsScreen],
     [Screens.PARTICIPANT_PLAYBOOKS, participantsPlaybooksScreen],
@@ -75,7 +79,8 @@ const AdditionalTabletView = ({onTeam, intialView}: Props) => {
         return null;
     }
 
-    return React.createElement(selected.Component, {isTabletView: true, ...(selected.params || {})});
+    const params = (selected.params || {}) as Record<string, unknown>;
+    return React.createElement(selected.Component, {isTabletView: true, ...params});
 };
 
 export default AdditionalTabletView;

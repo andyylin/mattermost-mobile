@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useEffect} from 'react';
+import React, {useCallback, useEffect, useMemo} from 'react';
 import {useIntl} from 'react-intl';
 import {type Insets, Pressable, type PressableStateCallbackType, type StyleProp, Text, View, type ViewStyle} from 'react-native';
 import Animated, {useAnimatedStyle, useSharedValue, withTiming} from 'react-native-reanimated';
@@ -15,6 +15,7 @@ import {SNACK_BAR_TYPE} from '@constants/snack_bar';
 import {HOME_PADDING} from '@constants/view';
 import {useServerDisplayName, useServerUrl} from '@context/server';
 import {useTheme} from '@context/theme';
+import {useDuoHeaderTrailingInset, useDuoHomeChannelListCornerInsetTop} from '@hooks/duo_corner_inset';
 import {usePreventDoubleTap} from '@hooks/utils';
 import {bottomSheet} from '@screens/navigation';
 import {bottomSheetSnapPoint} from '@utils/helpers';
@@ -60,12 +61,14 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     headerRow: {
         flexDirection: 'row',
         alignItems: 'center',
-        justifyContent: 'space-between',
+        minWidth: 0,
     },
     teamPressable: {
         flexDirection: 'row',
         alignItems: 'center',
         flexShrink: 1,
+        flex: 1,
+        minWidth: 0,
     },
     teamPressed: {
         opacity: 0.72,
@@ -90,7 +93,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
         flexDirection: 'row',
         flexShrink: 0,
         gap: 8,
-        marginTop: PLUS_BUTTON_SIZE / 4,
+        alignItems: 'center',
     },
     ephemeralModeButton: {
         backgroundColor: changeOpacity(theme.sidebarTextActiveBorder, 0.16),
@@ -113,7 +116,7 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     subHeadingView: {
         flexDirection: 'row',
         alignItems: 'center',
-        paddingRight: 60,
+        minWidth: 0,
     },
     noTeamHeadingStyles: {
         color: changeOpacity(theme.sidebarText, 0.64),
@@ -127,11 +130,14 @@ const getStyles = makeStyleSheetFromTheme((theme: Theme) => ({
     },
     outsideBox: {
         flexDirection: 'row',
+        alignItems: 'flex-start',
         justifyContent: 'space-between',
+        gap: 8,
     },
     firstBox: {
-        width: '85%', // ratio derived from the design
+        flex: 1,
         flexShrink: 1,
+        minWidth: 0,
     },
 }));
 
@@ -162,6 +168,17 @@ const ChannelListHeader = ({
         marginLeft: withTiming(marginLeft.value, {duration: 350}),
     }), []);
     const serverUrl = useServerUrl();
+    const trailingCornerInsetTop = useDuoHomeChannelListCornerInsetTop('trailing');
+    const trailingInset = useDuoHeaderTrailingInset();
+    const headerActionsInsetStyle = useMemo(() => {
+        if (trailingCornerInsetTop <= 0 && trailingInset <= 0) {
+            return undefined;
+        }
+        return {
+            marginTop: trailingCornerInsetTop > 0 ? trailingCornerInsetTop : undefined,
+            marginRight: trailingInset > 0 ? trailingInset : undefined,
+        };
+    }, [trailingCornerInsetTop, trailingInset]);
     useEffect(() => {
         marginLeft.value = iconPad ? 50 : 0;
     }, [iconPad, marginLeft]);
@@ -261,7 +278,7 @@ const ChannelListHeader = ({
                             testID='channel_list_header.team.button'
                         >
                             <Text
-                                numberOfLines={2}
+                                numberOfLines={1}
                                 ellipsizeMode='tail'
                                 style={styles.headingStyles}
                                 testID='channel_list_header.team_display_name'
@@ -304,7 +321,7 @@ const ChannelListHeader = ({
                         <LoadingUnreads/>
                     </View>
                 </View>
-                <View style={styles.headerActions}>
+                <View style={[styles.headerActions, headerActionsInsetStyle]}>
                     {ephemeralModeEnabled && (
                         <Pressable
                             onPress={onEphemeralModePress}

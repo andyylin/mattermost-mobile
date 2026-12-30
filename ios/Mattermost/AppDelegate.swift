@@ -98,11 +98,15 @@ class AppDelegate: ExpoAppDelegate, OrientationLockable {
         // Clear keychain on first run in case of reinstallation
         if UserDefaults.standard.object(forKey: "FirstRun") == nil {
             let keychain = RNKeychainManager()
-          if let servers = keychain.getAllServersForInternetPasswords() {
-                TurboLogger.write(level: .info, message: "Servers \(servers)")
-                for server in servers {
-                    keychain.deleteCredentials(forServer: server, withOptions: nil)
+            do {
+                if let servers = try keychain.getAllServersForInternetPasswords() {
+                    TurboLogger.write(level: .info, message: "Servers \(servers)")
+                    for server in servers {
+                        keychain.deleteCredentials(forServer: server, withOptions: nil)
+                    }
                 }
+            } catch {
+                TurboLogger.write(level: .info, message: "Skipping first-run keychain wipe: \(error)")
             }
             UserDefaults.standard.set(true, forKey: "FirstRun")
             UserDefaults.standard.synchronize()
