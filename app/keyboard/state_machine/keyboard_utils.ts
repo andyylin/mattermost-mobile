@@ -51,6 +51,57 @@ export function calculateAdjustedHeight(
 }
 
 /**
+ * Height of the software keyboard frame from the bottom of the screen, including
+ * any prediction / suggestions strip or third-party keyboard accessory bar.
+ */
+export function resolveKeyboardFrameHeight(snapshot: StateSnapshot, rawKeyboardHeight: number): number {
+    'worklet';
+
+    const currentState = snapshot.currentState;
+    const tracksFullFrame = currentState === InputContainerStateType.KEYBOARD_OPENING ||
+        currentState === InputContainerStateType.KEYBOARD_OPEN;
+    if (!tracksFullFrame || rawKeyboardHeight <= 0) {
+        return rawKeyboardHeight;
+    }
+
+    return Math.max(rawKeyboardHeight, snapshot.lastKeyboardHeight);
+}
+
+/** Lift for the composer stack from a full keyboard-frame height (before translateY). */
+export function resolvePostInputLiftFromKeyboardFrame(
+    frameHeight: number,
+    tabBarHeight: number,
+    safeAreaBottom: number,
+): number {
+    'worklet';
+
+    const tabBarAdjustment = tabBarHeight + safeAreaBottom;
+    if (frameHeight <= tabBarAdjustment) {
+        return 0;
+    }
+    return frameHeight - tabBarAdjustment;
+}
+
+/**
+ * Minimum postInputTranslateY so the top of the composer chrome (toolbar + send)
+ * clears the top edge of the full keyboard frame.
+ */
+export function resolveMinPostInputLiftForComposerChrome(params: {
+    keyboardFrameHeight: number;
+    tabBarHeight: number;
+    safeAreaBottom: number;
+    composerChromeHeight: number;
+}): number {
+    'worklet';
+
+    const {keyboardFrameHeight, tabBarHeight, safeAreaBottom, composerChromeHeight} = params;
+    const keyboardTopFromScreenBottom = keyboardFrameHeight;
+    const composerBottomFromScreenBottom = tabBarHeight + safeAreaBottom;
+    const composerTopFromScreenBottom = composerBottomFromScreenBottom + composerChromeHeight;
+    return Math.max(0, keyboardTopFromScreenBottom - composerTopFromScreenBottom);
+}
+
+/**
  * Calculate keyboard-related updates (postInputTranslateY, scrollOffset)
  * This drives the scroll padding and scroll compensation
  */
@@ -60,25 +111,25 @@ export function calculateKeyboardUpdates(snapshot: StateSnapshot, adjustedHeight
     const currentState = snapshot.currentState;
     const isOpening = currentState === InputContainerStateType.KEYBOARD_OPENING;
     const isOpen = currentState === InputContainerStateType.KEYBOARD_OPEN;
-    const needsConstantSubtraction = isOpening || isOpen;
-
-    const tabBarAdjustment = snapshot.tabBarHeight + snapshot.safeAreaBottom;
-
-    // Check if this is an adjustment event (adjustedHeight !== rawKeyboardHeight)
-    // When adjustment event fires, adjustedHeight is set to lastHeight by processEvent
-    // We should use that value directly instead of recalculating from rawKeyboardHeight
-    const needsAdjustment = Math.abs(adjustedHeight - rawKeyboardHeight) > 50;
+    const usesFullKeyboardFrame = isOpening || isOpen;
 
     let effectiveHeight: number;
-    if (needsAdjustment) {
-        effectiveHeight = adjustedHeight;
-    } else if (needsConstantSubtraction) {
-        // During opening/open/closing: constant subtraction to eliminate gap
-        if (rawKeyboardHeight <= tabBarAdjustment) {
-            effectiveHeight = 0;
-        } else {
-            effectiveHeight = Math.max(0, rawKeyboardHeight - tabBarAdjustment);
-        }
+    if (usesFullKeyboardFrame) {
+        const frameHeight = resolveKeyboardFrameHeight(snapshot, rawKeyboardHeight);
+        const baseLift = resolvePostInputLiftFromKeyboardFrame(
+            frameHeight,
+            snapshot.tabBarHeight,
+            snapshot.safeAreaBottom,
+        );
+        const chromeLift = snapshot.postInputContainerHeight > 0 ?
+            resolveMinPostInputLiftForComposerChrome({
+                keyboardFrameHeight: frameHeight,
+                tabBarHeight: snapshot.tabBarHeight,
+                safeAreaBottom: snapshot.safeAreaBottom,
+                composerChromeHeight: snapshot.postInputContainerHeight,
+            }) :
+            0;
+        effectiveHeight = Math.max(baseLift, chromeLift);
     } else {
         effectiveHeight = adjustedHeight;
     }
@@ -86,6 +137,13 @@ export function calculateKeyboardUpdates(snapshot: StateSnapshot, adjustedHeight
     const updates: ActionUpdates = {
         postInputTranslateY: {value: effectiveHeight, animated: false},
     };
+
+    if (usesFullKeyboardFrame && rawKeyboardHeight > 0) {
+        const peakFrame = resolveKeyboardFrameHeight(snapshot, rawKeyboardHeight);
+        if (peakFrame > snapshot.lastKeyboardHeight) {
+            updates.lastKeyboardHeight = {value: peakFrame, animated: false};
+        }
+    }
 
     if (Platform.OS === 'ios') {
         updates.scrollOffset = {value: effectiveHeight, animated: false};

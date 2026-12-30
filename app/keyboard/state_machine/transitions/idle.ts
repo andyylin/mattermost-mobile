@@ -87,7 +87,7 @@ export const idleTransitions: StateTransition[] = [
             if (height > 0) {
                 const keyboardUpdates = calculateKeyboardUpdates(snapshot, height, rawHeight);
                 Object.assign(updates, keyboardUpdates);
-                updates.lastKeyboardHeight = {value: height, animated: false};
+                updates.lastKeyboardHeight = {value: rawHeight, animated: false};
                 updates.targetHeight = {value: height, animated: false};
             }
             return updates;

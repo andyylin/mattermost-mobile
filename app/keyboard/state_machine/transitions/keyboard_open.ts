@@ -81,7 +81,7 @@ export const keyboardOpenTransitions: StateTransition[] = [
                 const base = calculateKeyboardUpdates(snapshot, height, event.rawHeight);
                 return {
                     ...base,
-                    lastKeyboardHeight: {value: height ?? DEFAULT_INPUT_ACCESSORY_HEIGHT, animated: false},
+                    lastKeyboardHeight: {value: event.rawHeight ?? height ?? DEFAULT_INPUT_ACCESSORY_HEIGHT, animated: false},
                 };
             }
 

@@ -176,7 +176,7 @@ describe('idleTransitions', () => {
             expect(calculateKeyboardUpdates).toHaveBeenCalledWith(snapshot, 300, 350);
             expect(result).toMatchObject({
                 isDraggingKeyboard: {value: false, animated: false},
-                lastKeyboardHeight: {value: 300, animated: false},
+                lastKeyboardHeight: {value: 350, animated: false},
                 targetHeight: {value: 300, animated: false},
             });
         });
